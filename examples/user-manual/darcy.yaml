@@ -1,0 +1,48 @@
+case_version: 3
+runtime: {device: cpu}
+visualization: {enabled: false}
+modules: [darcy]
+meshes:
+- {name: darcy_mesh, nx: 8, ny: 8, lx: 1.0, ly: 1.0}
+fields:
+- {name: velocity, mesh: darcy_mesh, family: RT, order: 1}
+- {name: pressure, mesh: darcy_mesh, family: L2, order: 1}
+systems:
+- name: Darcy
+  type: composed
+  equation:
+    fields: [velocity, pressure]
+    kernels:
+    - {name: resistance, type: vector_mass, test_field: velocity, trial_field: velocity, coefficient: 1}
+    - {name: divergence, type: divergence, test_field: pressure, trial_field: velocity, scale: -1}
+    - {name: gradient, type: divergence, test_field: pressure, trial_field: velocity, scale: -1, transpose: true}
+    - name: force
+      type: vector_source
+      test_field: velocity
+      parameters:
+        value: [0.0, 0.0]
+    - {name: source, type: source, test_field: pressure, coefficient: 0.0}
+    observables:
+    - name: velocity_relative_l2_error
+      type: vector_l2_error
+      test_field: velocity
+      parameters: {expression_x: -exp(x)*sin(y), expression_y: -exp(x)*cos(y), relative: true}
+    - name: pressure_relative_l2_error
+      type: l2_error
+      test_field: pressure
+      parameters: {expression: exp(x)*sin(y), relative: true}
+    - {name: velocity_layout, type: field_layout, test_field: velocity}
+    - {name: pressure_layout, type: field_layout, test_field: pressure}
+    boundary_conditions:
+    - name: boundary_0
+      type: normal_source
+      field: velocity
+      value: 0
+      parameters: {expression: -exp(x)*sin(y), host_projection: true}
+    saddle_blocks:
+    - {primary: velocity, multiplier: pressure}
+  assembly: full
+  solver: {type: minres, preconditioner: auto, relative_tolerance: 1.0e-10, absolute_tolerance: 1.0e-12, max_iterations: 2000}
+  execution: {solve_mode: linear}
+output: {directory: results/manual-darcy, metrics: metrics.json}
+solve: {mode: steady}

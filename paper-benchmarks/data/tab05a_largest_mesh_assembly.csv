@@ -1,0 +1,4 @@
+problem,dofs,cpu_full_wall_s,cpu_full_solve_s,cpu_pa_wall_s,cpu_pa_solve_s,mpi16_pa_wall_s,mpi16_pa_solve_s,cuda_pa_wall_s,cuda_pa_solve_s,gpu_vs_1c_pa_solve,gpu_vs_1c_pa_wall,cuda_gpu_mem_mib
+"Nonlinear conduction ($H^1, p=1$)",160801,6.605,5.343,6.555,5.214,—,—,2.510,1.327,3.93x,2.61x,1768
+"Nonlinear conduction ($H^1, p=2$)",641601,13.350,11.896,13.195,11.776,3.620,2.457,4.065,2.791,4.22x,3.25x,1828
+Mixed Darcy--heat ($RT_1$--$L^2$--$H^1$),2082401,178.785,174.427,193.835,189.378,32.650,31.019,17.510,13.298,14.24x,11.07x,6836

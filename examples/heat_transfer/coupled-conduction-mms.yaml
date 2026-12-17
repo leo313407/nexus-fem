@@ -1,0 +1,202 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- thermal
+solve:
+  mode: steady
+  groups:
+  - name: coupled_heat
+    equations:
+    - heater
+    - sink
+    solve_mode: auto
+meshes:
+- name: slab
+  nx: 6
+  ny: 6
+  lx: 1.0
+  ly: 1.0
+fields:
+- name: heater_temperature
+  mesh: slab
+  family: H1
+  order: 1
+  initial_value: 1.2
+  quantity: temperature
+  unit: K
+- name: sink_temperature
+  mesh: slab
+  family: H1
+  order: 1
+  initial_value: 2.6
+  quantity: temperature
+  unit: K
+coupling:
+  scheme: picard
+  relative_tolerance: 1.0e-09
+  max_iterations: 80
+systems:
+- name: heater
+  type: composed
+  equation:
+    fields:
+    - heater_temperature
+    kernels:
+    - name: thermal_conductivity
+      type: thermal.conduction
+      test_field: heater_temperature
+      bindings:
+        temperature:
+          field: heater_temperature
+          unit: K
+          time_level: current
+      parameters:
+        conductivity: 1.0
+        reference_temperature: 1.0
+        temperature_coefficient: 0.2
+      material_state:
+        temperature:
+          field: heater_temperature
+          unit: K
+          time_level: current
+    - name: reaction
+      type: mass
+      test_field: heater_temperature
+      coefficient: 2.0
+      trial_field: heater_temperature
+    - name: exchange
+      type: mass
+      test_field: heater_temperature
+      coefficient: -2.0
+      trial_field: sink_temperature
+    - name: source
+      type: source
+      test_field: heater_temperature
+      coefficient: -2.2
+    boundary_conditions:
+    - type: dirichlet
+      attributes:
+      - 4
+      value: 1.0
+      name: boundary_0
+      field: heater_temperature
+    - type: dirichlet
+      attributes:
+      - 2
+      value: 2.0
+      name: boundary_1
+      field: heater_temperature
+    observables:
+    - name: accepted_conductivity_l2
+      type: thermal.conductivity
+      test_field: heater_temperature
+      bindings:
+        temperature:
+          field: heater_temperature
+          unit: K
+          time_level: current
+      parameters:
+        conductivity: 1.0
+        reference_temperature: 1.0
+        temperature_coefficient: 0.2
+      material_state:
+        temperature:
+          field: heater_temperature
+          unit: K
+          time_level: current
+    - name: reference_l2_error
+      type: l2_error
+      test_field: heater_temperature
+      parameters:
+        expression: 1+x
+  assembly: auto
+  solver:
+    type: gmres
+    relative_tolerance: 1.0e-11
+    max_iterations: 150
+  execution:
+    check_tangent: true
+    residual_scale: 2.0
+- name: sink
+  type: composed
+  equation:
+    fields:
+    - sink_temperature
+    kernels:
+    - name: thermal_conductivity
+      type: thermal.conduction
+      test_field: sink_temperature
+      bindings:
+        temperature:
+          field: sink_temperature
+          unit: K
+          time_level: current
+      parameters:
+        conductivity: 1.0
+        reference_temperature: 2.0
+        temperature_coefficient: 0.1
+      material_state:
+        temperature:
+          field: sink_temperature
+          unit: K
+          time_level: current
+    - name: reaction
+      type: mass
+      test_field: sink_temperature
+      coefficient: 1.5
+      trial_field: sink_temperature
+    - name: exchange
+      type: mass
+      test_field: sink_temperature
+      coefficient: -1.5
+      trial_field: heater_temperature
+    - name: source
+      type: source
+      test_field: sink_temperature
+      coefficient: 1.4
+    boundary_conditions:
+    - type: dirichlet
+      attributes:
+      - 4
+      value: 2.0
+      name: boundary_0
+      field: sink_temperature
+    - type: dirichlet
+      attributes:
+      - 2
+      value: 3.0
+      name: boundary_1
+      field: sink_temperature
+    observables:
+    - name: accepted_conductivity_l2
+      type: thermal.conductivity
+      test_field: sink_temperature
+      bindings:
+        temperature:
+          field: sink_temperature
+          unit: K
+          time_level: current
+      parameters:
+        conductivity: 1.0
+        reference_temperature: 2.0
+        temperature_coefficient: 0.1
+      material_state:
+        temperature:
+          field: sink_temperature
+          unit: K
+          time_level: current
+    - name: reference_l2_error
+      type: l2_error
+      test_field: sink_temperature
+      parameters:
+        expression: 2.0+x
+  assembly: auto
+  solver:
+    type: gmres
+    relative_tolerance: 1.0e-11
+    max_iterations: 150
+  execution:
+    residual_scale: 0.5
+output:
+  directory: results/coupled-conduction-mms

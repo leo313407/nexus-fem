@@ -1,0 +1,37 @@
+case_version: 3
+runtime: {device: cpu}
+modules: [thermal]
+meshes:
+- {name: mesh, nx: 8, ny: 8, lx: 1.0, ly: 1.0}
+fields:
+- {name: temperature, mesh: mesh, family: H1, order: 1, quantity: temperature, unit: K, initial_value: 300.0}
+systems:
+- name: heat
+  type: composed
+  equation:
+    fields: [temperature]
+    kernels:
+    - name: conduction
+      type: thermal.conduction
+      parameters: {conductivity: 2.0, reference_temperature: 300.0, temperature_coefficient: 0.0}
+      bindings:
+        temperature: {field: temperature, unit: K, time_level: current}
+    - {name: heating, type: source, test_field: temperature, coefficient: 4.0}
+    boundary_conditions:
+    - name: wall
+      type: dirichlet
+      field: temperature
+      value: 300.0
+      parameters: {expression: '300+x*(1-x)'}
+    observables:
+    - name: error
+      type: l2_error
+      test_field: temperature
+      parameters: {expression: '300+x*(1-x)'}
+    - {name: range, type: bounds, test_field: temperature}
+  assembly: full
+  execution: {solve_mode: linear}
+  solver: {type: cg, preconditioner: auto, relative_tolerance: 1.0e-10, max_iterations: 1000}
+solve: {mode: steady}
+visualization: {enabled: false}
+output: {directory: results/manual-heat, metrics: metrics.json}

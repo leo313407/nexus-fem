@@ -1,0 +1,31 @@
+case_version: 3
+modules:
+- diffusion
+meshes:
+- name: mesh
+  nx: 2
+  ny: 2
+fields:
+- name: solution
+  mesh: mesh
+  family: H1
+  order: 1
+coefficients:
+- name: duplicated
+  type: value
+  value: 1.0
+- name: duplicated
+  type: value
+  value: 2.0
+systems:
+- name: Invalid
+  equation:
+    fields:
+    - solution
+    kernels:
+    - type: diffusion
+      coefficient: duplicated
+      name: diffusion_0
+      test_field: solution
+      trial_field: solution
+  type: composed

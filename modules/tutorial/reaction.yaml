@@ -1,0 +1,50 @@
+case_version: 3
+modules:
+- tutorial
+meshes:
+- name: domain
+  nx: 8
+  ny: 8
+fields:
+- name: u
+  mesh: domain
+  family: H1
+  order: 1
+  quantity: concentration
+  unit: '1'
+  initial_value: 0.7
+systems:
+- name: reaction
+  type: composed
+  equation:
+    fields:
+    - u
+    kernels:
+    - name: cubic
+      type: CubicReaction
+      test_field: u
+      parameters:
+        rate: 2
+      bindings:
+        concentration:
+          field: u
+          unit: 1
+          time_level: current
+    observables:
+    - name: error
+      type: l2_error
+      test_field: u
+      parameters:
+        expression: '1'
+    boundary_conditions: []
+  solver:
+    type: gmres
+    preconditioner: block_diagonal
+    relative_tolerance: 1.0e-11
+    max_iterations: 200
+  execution:
+    check_tangent: true
+visualization:
+  enabled: false
+solve:
+  mode: steady

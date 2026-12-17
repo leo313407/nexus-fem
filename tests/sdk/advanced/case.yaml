@@ -1,0 +1,40 @@
+case_version: 3
+modules:
+- my_physics
+runtime:
+  device: cpu
+meshes:
+- name: mesh
+  nx: 4
+  ny: 4
+fields:
+- name: concentration
+  mesh: mesh
+  family: H1
+  order: 1
+  initial_value: 0.2
+systems:
+- name: chemistry
+  type: cubic_transport
+  equation:
+    fields:
+    - concentration
+    kernels: []
+    boundary_conditions: []
+  solver:
+    type: gmres
+    preconditioner: auto
+    relative_tolerance: 1.0e-11
+  execution:
+    solve_mode: auto
+    check_tangent: true
+  parameters:
+    reaction_strength: 1.0
+    reference_field: concentration
+solve:
+  mode: steady
+visualization:
+  enabled: false
+output:
+  directory: results/external-physics
+  metrics: metrics.json

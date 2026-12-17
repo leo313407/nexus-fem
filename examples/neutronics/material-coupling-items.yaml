@@ -1,0 +1,84 @@
+case_version: 3
+modules:
+- neutronics
+solve:
+  mode: steady
+meshes:
+- name: mesh
+  nx: 3
+  ny: 3
+  parallel: true
+fields:
+- name: T
+  mesh: mesh
+  family: H1
+  order: 1
+  quantity: temperature
+  unit: K
+  initial_value: 2
+- name: phi
+  mesh: mesh
+  family: H1
+  order: 1
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+  initial_value: 0.8
+systems:
+- name: equation
+  type: composed
+  equation:
+    fields:
+    - T
+    - phi
+    kernels:
+    - name: thermal_loss
+      type: mass
+      test_field: T
+      trial_field: T
+      coefficient: 1
+    - name: flux_balance
+      type: mass
+      test_field: phi
+      trial_field: phi
+      coefficient: 1
+    - name: flux_source
+      type: source
+      test_field: phi
+      coefficient: 1
+    - name: heat_conversion
+      type: neutronics.fission_heat
+      test_field: T
+      parameters:
+        alpha: 0.1
+        ef: 1
+        reference: 0
+        sigma0: 2
+      bindings:
+        flux:
+          field: phi
+          unit: 1/(m2 s)
+          time_level: current
+        temperature:
+          field: T
+          unit: K
+          time_level: current
+    observables:
+    - name: temperature_mean
+      type: mean
+      test_field: T
+    - name: flux_mean
+      type: mean
+      test_field: phi
+    boundary_conditions: []
+  solver:
+    type: gmres
+    preconditioner: block_diagonal
+    relative_tolerance: 1.0e-12
+    max_iterations: 100
+  execution:
+    check_tangent: true
+visualization:
+  enabled: false
+output:
+  directory: results/neutron-material-items
+  metrics: metrics.json

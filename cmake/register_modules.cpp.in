@@ -1,0 +1,11 @@
+#include "nexus/registry/component_registry.hpp"
+#include "nexus/registry/module_registration.hpp"
+
+namespace Nexus {
+
+@NEXUS_MODULE_DECLARATIONS@
+void registerBuiltModules(ComponentRegistry& registry)
+{
+@NEXUS_MODULE_CALLS@}
+
+} // namespace Nexus

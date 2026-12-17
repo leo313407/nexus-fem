@@ -1,0 +1,383 @@
+case_version: 3
+modules:
+- neutronics
+runtime:
+  device: cpu
+solve:
+  mode: transient
+meshes:
+- name: core
+  file: twigl-h2.msh
+  parallel: true
+fields:
+- name: fast
+  mesh: core
+  family: H1
+  order: 1
+  initial_value: 1.0
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+- name: thermal
+  mesh: core
+  family: H1
+  order: 1
+  initial_value: 1.0
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+- name: precursor
+  mesh: core
+  family: L2
+  order: 1
+  quantity: neutron_precursor_density
+  unit: 1/m3
+systems:
+- name: twigl
+  type: transient_composed
+  equation:
+    fields:
+    - fast
+    - thermal
+    - precursor
+    kernels:
+    - name: diffusion_fast
+      type: diffusion
+      test_field: fast
+      trial_field: fast
+      parameters:
+        values:
+        - 1.4
+        - 1.4
+        - 1.3
+    - name: removal_fast
+      type: mass
+      test_field: fast
+      trial_field: fast
+      parameters:
+        values:
+        - 0.02
+        - 0.02
+        - 0.018
+    - name: diffusion_thermal
+      type: diffusion
+      test_field: thermal
+      trial_field: thermal
+      parameters:
+        values:
+        - 0.4
+        - 0.4
+        - 0.5
+    - name: absorption_thermal
+      type: mass
+      test_field: thermal
+      trial_field: thermal
+      parameters:
+        regional_time: 0.15*(t<=0.2?1-0.11667*t:0.97666);0.15;0.05
+    - name: downscatter
+      type: mass
+      test_field: thermal
+      trial_field: fast
+      coefficient: 0.01
+      scale: -1
+    - name: storage_fast
+      type: mass
+      test_field: fast
+      trial_field: fast
+      coefficient: 1.0e-07
+      time_derivative: true
+    - name: storage_thermal
+      type: mass
+      test_field: thermal
+      trial_field: thermal
+      coefficient: 5.0e-06
+      time_derivative: true
+    - name: storage_precursor
+      type: neutronics.precursor.storage
+      test_field: precursor
+      trial_field: precursor
+    - name: prompt_fast
+      type: mass
+      test_field: fast
+      trial_field: fast
+      scale: -0.9925
+      parameters:
+        values:
+        - 0.007
+        - 0.007
+        - 0.003
+    - name: prompt_thermal
+      type: mass
+      test_field: fast
+      trial_field: thermal
+      scale: -0.9925
+      parameters:
+        values:
+        - 0.2
+        - 0.2
+        - 0.06
+    - name: delayed_emission
+      type: neutronics.precursor.emission
+      test_field: fast
+      trial_field: precursor
+      parameters:
+        lambda: 0.08
+    - name: decay
+      type: neutronics.precursor.decay
+      test_field: precursor
+      trial_field: precursor
+      parameters:
+        lambda: 0.08
+    - name: birth_fast
+      type: neutronics.precursor.birth
+      test_field: precursor
+      trial_field: fast
+      parameters:
+        beta: 0.0075
+        values:
+        - 0.007
+        - 0.007
+        - 0.003
+    - name: birth_thermal
+      type: neutronics.precursor.birth
+      test_field: precursor
+      trial_field: thermal
+      parameters:
+        beta: 0.0075
+        values:
+        - 0.2
+        - 0.2
+        - 0.06
+    observables:
+    - name: fission_power
+      type: integral_family
+      fields:
+      - fast
+      - thermal
+      parameters:
+        regions: 3
+        weights:
+        - 0.007
+        - 0.007
+        - 0.003
+        - 0.2
+        - 0.2
+        - 0.06
+    - name: fast_flux_integral
+      type: integral
+      test_field: fast
+      coefficient: 1
+    - name: thermal_flux_integral
+      type: integral
+      test_field: thermal
+      coefficient: 1
+    - name: precursor_integral
+      type: integral
+      test_field: precursor
+      coefficient: 1
+    - name: thermal_absorption_region_1
+      type: coefficient_value
+      test_field: thermal
+      parameters:
+        attribute: 1
+        regional_time: 0.15*(t<=0.2?1-0.11667*t:0.97666);0.15;0.05
+    - name: cross_section_time
+      type: coefficient_value
+      test_field: thermal
+      parameters:
+        regional_time: 0.15*(t<=0.2?1-0.11667*t:0.97666);0.15;0.05
+        time: true
+    - name: history
+      type: history
+      parameters:
+        columns: fission_power:power,fast_flux_integral:fast_integral,thermal_flux_integral:thermal_integral,precursor_integral:precursor_integral
+        filename: twigl-history.csv
+    boundary_conditions:
+    - name: fast_boundary
+      type: dirichlet
+      field: fast
+      attributes:
+      - 2
+      - 3
+      value: 0
+    - name: thermal_boundary
+      type: dirichlet
+      field: thermal
+      attributes:
+      - 2
+      - 3
+      value: 0
+  eigenproblem:
+    left:
+      fields:
+      - fast
+      - thermal
+      kernels:
+      - name: diffusion_fast
+        type: diffusion
+        test_field: fast
+        trial_field: fast
+        parameters:
+          values:
+          - 1.4
+          - 1.4
+          - 1.3
+      - name: removal_fast
+        type: mass
+        test_field: fast
+        trial_field: fast
+        parameters:
+          values:
+          - 0.02
+          - 0.02
+          - 0.018
+      - name: diffusion_thermal
+        type: diffusion
+        test_field: thermal
+        trial_field: thermal
+        parameters:
+          values:
+          - 0.4
+          - 0.4
+          - 0.5
+      - name: absorption_thermal
+        type: mass
+        test_field: thermal
+        trial_field: thermal
+        parameters:
+          values:
+          - 0.15
+          - 0.15
+          - 0.05
+      - name: downscatter
+        type: mass
+        test_field: thermal
+        trial_field: fast
+        coefficient: 0.01
+        scale: -1
+      boundary_conditions:
+      - name: fast_boundary
+        type: dirichlet
+        field: fast
+        attributes:
+        - 2
+        - 3
+        value: 0
+      - name: thermal_boundary
+        type: dirichlet
+        field: thermal
+        attributes:
+        - 2
+        - 3
+        value: 0
+    right:
+      fields:
+      - fast
+      - thermal
+      kernels:
+      - name: fission_fast
+        type: mass
+        test_field: fast
+        trial_field: fast
+        parameters:
+          values:
+          - 0.007
+          - 0.007
+          - 0.003
+      - name: fission_thermal
+        type: mass
+        test_field: fast
+        trial_field: thermal
+        parameters:
+          values:
+          - 0.2
+          - 0.2
+          - 0.06
+      boundary_conditions: []
+    normalization:
+      fields:
+      - fast
+      - thermal
+      kernels:
+      - name: power_fast
+        type: source
+        test_field: fast
+        parameters:
+          values:
+          - 0.007
+          - 0.007
+          - 0.003
+      - name: power_thermal
+        type: source
+        test_field: thermal
+        parameters:
+          values:
+          - 0.2
+          - 0.2
+          - 0.06
+      boundary_conditions: []
+    normalization_value: 1
+    options:
+      eigenvalue_tolerance: 1.0e-11
+      max_iterations: 1000
+      residual_tolerance: 1.0e-10
+  initial_state:
+    scale_by_eigenvalue:
+    - prompt_fast
+    - prompt_thermal
+    - birth_fast
+    - birth_thermal
+    equilibrium:
+      fields:
+      - precursor
+      kernels:
+      - name: decay
+        type: neutronics.precursor.decay
+        test_field: precursor
+        trial_field: precursor
+        parameters:
+          lambda: 0.08
+      - name: birth_fast
+        type: neutronics.precursor.birth
+        test_field: precursor
+        trial_field: fast
+        trial_state: snapshot
+        parameters:
+          beta: 0.0075
+          values:
+          - 0.007
+          - 0.007
+          - 0.003
+      - name: birth_thermal
+        type: neutronics.precursor.birth
+        test_field: precursor
+        trial_field: thermal
+        trial_state: snapshot
+        parameters:
+          beta: 0.0075
+          values:
+          - 0.2
+          - 0.2
+          - 0.06
+      boundary_conditions: []
+    equilibrium_scale_by_eigenvalue:
+    - birth_fast
+    - birth_thermal
+  solver:
+    type: gmres
+    preconditioner: block_diagonal
+    relative_tolerance: 1.0e-11
+    absolute_tolerance: 1.0e-13
+    max_iterations: 2000
+    krylov_dimension: 100
+  execution:
+    bdf_order: 2
+    solve_mode: linear
+time:
+  initial: 0.0
+  final: 0.5
+  dt: 0.005
+  max_steps: 1000
+visualization:
+  enabled: false
+output:
+  directory: results/twigl-ramp
+  metrics: metrics.json

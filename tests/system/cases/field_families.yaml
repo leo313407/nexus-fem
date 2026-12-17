@@ -1,0 +1,56 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- diffusion
+meshes:
+- name: mesh
+  nx: 2
+  ny: 2
+fields:
+- name: scalar_h1
+  mesh: mesh
+  family: H1
+  order: 2
+  components: 1
+- name: vector_h1
+  mesh: mesh
+  family: H1
+  order: 2
+  components: 2
+- name: scalar_l2
+  mesh: mesh
+  family: L2
+  order: 1
+  components: 1
+- name: flux_rt
+  mesh: mesh
+  family: RT
+  order: 1
+  components: 1
+systems:
+- name: Scalar
+  type: composed
+  equation:
+    fields:
+    - scalar_h1
+    kernels:
+    - type: diffusion
+      coefficient: 1.0
+      name: diffusion_0
+      test_field: scalar_h1
+      trial_field: scalar_h1
+    - type: source
+      coefficient: 1.0
+      name: source_1
+      test_field: scalar_h1
+    boundary_conditions:
+    - type: dirichlet
+      value: 0.0
+      name: boundary_0
+      field: scalar_h1
+coupling:
+  max_iterations: 2
+  relative_tolerance: 1.0e-08
+solve:
+  mode: steady

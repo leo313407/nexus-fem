@@ -1,0 +1,101 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- darcy
+meshes:
+- name: mesh
+  nx: 6
+  ny: 6
+fields:
+- name: velocity
+  mesh: mesh
+  family: RT
+  order: 1
+- name: pressure
+  mesh: mesh
+  family: L2
+  order: 1
+coefficients:
+- name: darcy_exact
+  type: darcy_exact
+systems:
+- name: DarcyScaled
+  type: composed
+  equation:
+    fields:
+    - velocity
+    - pressure
+    kernels:
+    - name: resistance
+      type: vector_mass
+      test_field: velocity
+      trial_field: velocity
+      coefficient: 2
+    - name: divergence
+      type: divergence
+      test_field: pressure
+      trial_field: velocity
+      scale: -0.5
+    - name: gradient
+      type: divergence
+      test_field: pressure
+      trial_field: velocity
+      scale: -0.5
+      transpose: true
+    - name: force
+      type: vector_source
+      test_field: velocity
+      parameters:
+        expression_x: (2+-0.5)*(-exp(x)*sin(y)*cos(0))
+        expression_y: (2+-0.5)*(-exp(x)*cos(y)*cos(0))
+        expression_z: (2+-0.5)*(exp(x)*sin(y)*sin(0))
+    - name: source
+      type: source
+      test_field: pressure
+      parameters:
+        expression: 'dimension==3 ? -0.5*(exp(x)*sin(y)*cos(0)) : 0'
+    observables:
+    - name: velocity_relative_l2_error
+      type: vector_l2_error
+      test_field: velocity
+      parameters:
+        expression_x: -exp(x)*sin(y)*cos(0)
+        expression_y: -exp(x)*cos(y)*cos(0)
+        expression_z: exp(x)*sin(y)*sin(0)
+        integration_order: -2
+        relative: true
+    - name: pressure_relative_l2_error
+      type: l2_error
+      test_field: pressure
+      parameters:
+        expression: exp(x)*sin(y)*cos(0)
+        integration_order: -2
+        relative: true
+    - name: velocity_layout
+      type: field_layout
+      test_field: velocity
+    - name: pressure_layout
+      type: field_layout
+      test_field: pressure
+    boundary_conditions:
+    - name: boundary_0
+      type: normal_source
+      field: velocity
+      value: 0
+      parameters:
+        expression: -0.5*(exp(x)*sin(y)*cos(0))
+        host_projection: true
+    local_algebra: true
+    saddle_blocks:
+    - primary: velocity
+      multiplier: pressure
+  assembly: auto
+  solver:
+    type: minres
+    preconditioner: mass_schur
+    relative_tolerance: 1.0e-09
+    absolute_tolerance: 1.0e-12
+    max_iterations: 1500
+solve:
+  mode: steady

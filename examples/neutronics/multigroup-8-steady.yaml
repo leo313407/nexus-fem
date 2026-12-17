@@ -1,0 +1,291 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- neutronics
+meshes:
+- name: core
+  nx: 6
+  ny: 6
+  lx: 1.0
+  ly: 1.0
+fields:
+- name: flux_0
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+- name: flux_1
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+- name: flux_2
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+- name: flux_3
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+- name: flux_4
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+- name: flux_5
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+- name: flux_6
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+- name: flux_7
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+systems:
+- name: multigroup
+  type: composed
+  equation:
+    fields: &id001
+    - flux_0
+    - flux_1
+    - flux_2
+    - flux_3
+    - flux_4
+    - flux_5
+    - flux_6
+    - flux_7
+    kernels:
+    - name: diffusion
+      type: neutronics.diffusion
+      fields: *id001
+      parameters: &id002
+        absorption:
+        - 0.01
+        - 0.02
+        - 0.03
+        - 0.04
+        - 0.05
+        - 0.06
+        - 0.07
+        - 0.08
+        chi:
+        - 1
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        diffusion:
+        - 1.5
+        - 1.1
+        - 0.9
+        - 0.7
+        - 0.55
+        - 0.45
+        - 0.36
+        - 0.3
+        groups: 8
+        neutron_speed:
+        - 1000000000
+        - 50000000
+        - 20000000
+        - 8000000
+        - 3000000
+        - 1000000
+        - 500000
+        - 220000
+        nu_fission:
+        - 0.004
+        - 0.006
+        - 0.009
+        - 0.014
+        - 0.022
+        - 0.034
+        - 0.047
+        - 0.06
+        scattering:
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0.015
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0.015
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0.015
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0.015
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0.015
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0.015
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0.015
+        - 0
+    - name: removal
+      type: neutronics.removal
+      fields: *id001
+      parameters: *id002
+    - name: scatter
+      type: neutronics.scattering
+      fields: *id001
+      parameters: *id002
+      representation: native
+    - name: production
+      type: neutronics.fission
+      fields: *id001
+      scale: -1
+      parameters: *id002
+      representation: native
+      preconditioning: false
+    - name: source
+      type: source_family
+      fields: *id001
+      parameters:
+        first_value: 1
+        values:
+        - 1
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0
+    observables:
+    - name: material
+      type: neutronics.material_diagnostics
+      fields: *id001
+      parameters: *id002
+    - name: group_flux
+      type: integral_each
+      fields: *id001
+      parameters:
+        name_pattern: group_{index}_flux_integral
+    boundary_conditions:
+    - name: boundary_0
+      type: reflective
+      value: 0
+  eigenproblem:
+    left:
+      fields: *id001
+      kernels:
+      - name: diffusion
+        type: neutronics.diffusion
+        fields: *id001
+        parameters: *id002
+      - name: removal
+        type: neutronics.removal
+        fields: *id001
+        parameters: *id002
+      - name: scatter
+        type: neutronics.scattering
+        fields: *id001
+        parameters: *id002
+        representation: native
+      boundary_conditions:
+      - name: boundary_0
+        type: reflective
+        value: 0
+    right:
+      fields: *id001
+      kernels:
+      - name: production
+        type: neutronics.fission
+        fields: *id001
+        parameters: *id002
+        representation: native
+        preconditioning: false
+      boundary_conditions: []
+    normalization:
+      fields: *id001
+      kernels: []
+      boundary_conditions: []
+    normalization_value: 1
+    audit_combination:
+    - 1
+    - -1
+  solver:
+    type: gmres
+    preconditioner: block_diagonal
+    relative_tolerance: 1.0e-10
+    absolute_tolerance: 1.0e-12
+    max_iterations: 400
+output:
+  directory: results/multigroup-8-steady
+  metrics: metrics.json
+solve:
+  mode: steady

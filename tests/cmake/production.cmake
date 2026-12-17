@@ -1,0 +1,6 @@
+include(${CMAKE_CURRENT_LIST_DIR}/materials.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/solvers.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/neutronics.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/scalar_and_configuration.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/porous_flow.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/runtime.cmake)

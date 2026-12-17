@@ -1,0 +1,40 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- diffusion
+meshes:
+- name: mesh
+  nx: 2
+  ny: 2
+fields:
+- name: solution
+  mesh: mesh
+  family: H1
+  order: 1
+systems:
+- name: LocalConstant
+  type: composed
+  equation:
+    fields:
+    - solution
+    kernels:
+    - type: diffusion
+      coefficient: 1.0
+      name: diffusion_0
+      test_field: solution
+      trial_field: solution
+    - type: source
+      coefficient: 1.0
+      name: source_1
+      test_field: solution
+    boundary_conditions:
+    - type: dirichlet
+      value: 0.0
+      name: boundary_0
+      field: solution
+coupling:
+  max_iterations: 2
+  relative_tolerance: 1.0e-10
+solve:
+  mode: steady

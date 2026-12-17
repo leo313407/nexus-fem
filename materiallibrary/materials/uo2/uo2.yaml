@@ -1,0 +1,23 @@
+# Illustrative SI material asset. The executable MaterialDefinition binds these
+# providers; the table layout may alternatively be selected by an input card.
+name: UO2Example
+phase: solid
+properties:
+  mass_density:
+    provider: material_library.constant
+    unit: kg/m3
+    value: 10970.0
+  specific_heat_capacity:
+    provider: material_library.quadratic
+    unit: J/(kg K)
+    reference_temperature: 900.0
+    coefficients: [330.0, 0.20, 0.0001]
+  thermal_conductivity:
+    provider: material_library.table_2d
+    unit: W/(m K)
+    table_type: long
+    file: thermal_conductivity.csv
+    pressure_column: p
+    temperature_column: T
+    value_column: k
+    extrapolation: error

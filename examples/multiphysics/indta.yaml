@@ -1,0 +1,136 @@
+case_version: 3
+runtime:
+  device: cuda
+visualization:
+  enabled: false
+  host: localhost
+  port: 19916
+modules:
+- diffusion
+- thermal
+- neutronics
+meshes:
+- name: neut_mesh
+  nx: 40
+  ny: 40
+  lx: 100.0
+  ly: 100.0
+  refinement_steps: 3
+- name: thermal_mesh
+  nx: 40
+  ny: 40
+  lx: 100.0
+  ly: 100.0
+  refinement_steps: 3
+fields:
+- name: flux
+  mesh: neut_mesh
+  family: H1
+  order: 1
+  components: 1
+  initial_value: 1000.0
+- name: temperature
+  mesh: thermal_mesh
+  family: H1
+  order: 2
+  components: 1
+  initial_value: 400.0
+coefficients:
+- name: neutron_feedback
+  type: coupled_feedback
+  dependencies:
+    field: Thermal
+  parameters:
+    base: -0.024
+    slope: 1.2e-05
+    reference: 300.0
+- name: fission_heat
+  type: coupled_fission
+  dependencies:
+    temperature_system: Thermal
+    flux_system: Neutron
+  parameters:
+    ef: 3.2e-05
+    sigma0: 0.01
+    alpha: 0.0005
+    reference: 300.0
+systems:
+- name: Neutron
+  type: composed
+  equation:
+    fields:
+    - flux
+    kernels:
+    - type: diffusion
+      coefficient: 0.9
+      name: diffusion_0
+      test_field: flux
+      trial_field: flux
+    - type: mass
+      coefficient: 0.03
+      name: mass_1
+      test_field: flux
+      trial_field: flux
+    - type: mass
+      coefficient: neutron_feedback
+      name: mass_2
+      test_field: flux
+      trial_field: flux
+    - type: source
+      coefficient: 100.0
+      name: source_3
+      test_field: flux
+  assembly: auto
+  solver:
+    type: cg
+    preconditioner: auto
+    relative_tolerance: 1.0e-10
+    max_iterations: 1000
+- name: Thermal
+  type: composed
+  equation:
+    fields:
+    - temperature
+    kernels:
+    - type: diffusion
+      coefficient: 0.006
+      name: diffusion_0
+      test_field: temperature
+      trial_field: temperature
+    - type: source
+      coefficient: fission_heat
+      name: source_1
+      test_field: temperature
+    boundary_conditions:
+    - type: convective
+      h: 0.001
+      exterior_value: 300.0
+      name: boundary_0
+      field: temperature
+  assembly: auto
+  solver:
+    type: cg
+    preconditioner: auto
+    relative_tolerance: 1.0e-10
+    max_iterations: 3000
+coupling:
+  max_iterations: 30
+  relative_tolerance: 1.0e-06
+  relaxation: 1.0
+  mesh_relation: same_topology
+  transfers:
+  - source: Thermal
+    target: Neutron
+    purpose: feedback
+    frequency: per_iteration
+    method: same_topology
+  - source: Neutron
+    target: Thermal
+    purpose: fission_source
+    frequency: per_iteration
+    method: same_topology
+output:
+  directory: results/indta
+  metrics: metrics.json
+solve:
+  mode: steady

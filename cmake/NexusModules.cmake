@@ -1,0 +1,92 @@
+include(CMakeParseArguments)
+
+function(nexus_assert_flat_module_headers source_root)
+    file(GLOB_RECURSE module_headers RELATIVE "${source_root}"
+        "${source_root}/modules/*/include/nexus/**/*.hpp")
+    foreach(header IN LISTS module_headers)
+        if(NOT header MATCHES "^modules/([^/]+)/include/nexus/([^/]+)/")
+            message(FATAL_ERROR "Module header must be under include/nexus/<module>/: ${header}")
+        endif()
+        if(NOT CMAKE_MATCH_1 STREQUAL CMAKE_MATCH_2)
+            message(FATAL_ERROR "Module header namespace does not match module directory: ${header}")
+        endif()
+    endforeach()
+endfunction()
+
+function(nexus_declare_module name)
+    cmake_parse_arguments(MODULE "" "TARGET;REGISTER" "REQUIRES" ${ARGN})
+    if(NOT MODULE_TARGET OR NOT MODULE_REGISTER)
+        message(FATAL_ERROR "Module ${name} requires TARGET and REGISTER metadata")
+    endif()
+    set_property(GLOBAL PROPERTY "NEXUS_MODULE_${name}_TARGET" "${MODULE_TARGET}")
+    set_property(GLOBAL PROPERTY "NEXUS_MODULE_${name}_REGISTER" "${MODULE_REGISTER}")
+    set_property(GLOBAL PROPERTY "NEXUS_MODULE_${name}_REQUIRES" "${MODULE_REQUIRES}")
+endfunction()
+
+function(nexus_add_application target)
+    cmake_parse_arguments(APP "WITHOUT_MATERIAL_LIBRARY" "" "MODULES" ${ARGN})
+    if(NOT APP_MODULES)
+        message(FATAL_ERROR "Application ${target} requires at least one module")
+    endif()
+
+    set(pending_modules ${APP_MODULES})
+    set(resolved_modules)
+    while(pending_modules)
+        list(POP_FRONT pending_modules module)
+        list(FIND resolved_modules "${module}" module_index)
+        if(NOT module_index EQUAL -1)
+            continue()
+        endif()
+
+        get_property(module_target GLOBAL PROPERTY "NEXUS_MODULE_${module}_TARGET")
+        get_property(module_register GLOBAL PROPERTY "NEXUS_MODULE_${module}_REGISTER")
+        if(NOT module_target OR NOT module_register)
+            message(FATAL_ERROR "Application ${target} requested unknown module ${module}")
+        endif()
+        list(APPEND resolved_modules "${module}")
+        get_property(module_requires GLOBAL PROPERTY "NEXUS_MODULE_${module}_REQUIRES")
+        list(APPEND pending_modules ${module_requires})
+    endwhile()
+
+    set(NEXUS_MODULE_DECLARATIONS "")
+    set(NEXUS_MODULE_CALLS "")
+    set(module_targets)
+    if(NOT APP_WITHOUT_MATERIAL_LIBRARY)
+        string(APPEND NEXUS_MODULE_CALLS "    MaterialLibrary::registerMaterialLibrary(registry);\n")
+    endif()
+    foreach(module IN LISTS resolved_modules)
+        get_property(module_target GLOBAL PROPERTY "NEXUS_MODULE_${module}_TARGET")
+        get_property(module_register GLOBAL PROPERTY "NEXUS_MODULE_${module}_REGISTER")
+        string(APPEND NEXUS_MODULE_DECLARATIONS
+            "void ${module_register}(ComponentRegistry& registry);\n")
+        string(APPEND NEXUS_MODULE_CALLS "    ${module_register}(registry);\n")
+        list(APPEND module_targets "${module_target}")
+    endforeach()
+    if(NOT APP_WITHOUT_MATERIAL_LIBRARY)
+        string(APPEND NEXUS_MODULE_DECLARATIONS
+            "namespace MaterialLibrary { void registerMaterialLibrary(ComponentRegistry& registry); }\n")
+    endif()
+
+    set(generated_directory "${CMAKE_CURRENT_BINARY_DIR}/generated/modules")
+    file(MAKE_DIRECTORY "${generated_directory}")
+    set(generated_source "${generated_directory}/${target}_modules.cpp")
+    configure_file("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/register_modules.cpp.in"
+                   "${generated_source}" @ONLY)
+
+    add_executable(${target} "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../apps/nexus/main.cpp" "${generated_source}")
+    target_link_libraries(${target} PRIVATE ${module_targets} Nexus::Framework)
+    if("HeatTransfer" IN_LIST resolved_modules OR "heat_transfer" IN_LIST resolved_modules)
+        target_sources(${target} PRIVATE
+            "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../apps/nexus/materials/linear_conductivity.cpp"
+            "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../apps/nexus/materials/ExampleHeatCapacity.cpp"
+            "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../apps/nexus/materials/ExampleConductivity.cpp"
+            "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../apps/nexus/materials/ExampleHeatSource.cpp"
+            "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../apps/nexus/materials/temporary_thermal_materials.cpp")
+        target_compile_definitions(${target} PRIVATE NEXUS_APPLICATION_THERMAL_MODELS)
+    endif()
+    if(NOT APP_WITHOUT_MATERIAL_LIBRARY)
+        target_link_libraries(${target} PRIVATE Nexus::MaterialLibrary)
+    endif()
+    nexus_configure_executable(${target})
+    message(STATUS "NEXUS application ${target} modules: ${resolved_modules}")
+endfunction()

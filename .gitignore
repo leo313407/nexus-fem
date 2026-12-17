@@ -1,0 +1,20 @@
+# Build artifacts
+build/
+build-*/
+install/
+output/
+*.o
+*.a
+*.so
+*.out
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Editor / OS junk
+.vscode/
+.idea/
+*.swp
+.DS_Store

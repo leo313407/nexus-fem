@@ -1,0 +1,66 @@
+case_version: 3
+modules:
+- my_physics
+runtime:
+  device: cpu
+meshes:
+- name: mesh
+  nx: 2
+  ny: 2
+fields:
+- name: u
+  mesh: mesh
+  family: H1
+  order: 1
+  initial_value: 2
+- name: p
+  mesh: mesh
+  family: L2
+  order: 0
+  initial_value: 4
+systems:
+- name: a.b
+  type: external_state_member
+  equation:
+    fields:
+    - u
+    kernels: []
+    boundary_conditions: []
+  solver:
+    type: gmres
+    relative_tolerance: 1.0e-12
+    absolute_tolerance: 1.0e-13
+  parameters:
+    forcing: 10
+    member_index: 0
+- name: a
+  type: external_state_member
+  equation:
+    fields:
+    - p
+    kernels: []
+    boundary_conditions: []
+  solver:
+    type: gmres
+    relative_tolerance: 1.0e-12
+    absolute_tolerance: 1.0e-13
+  parameters:
+    forcing: 20
+    member_index: 1
+solve:
+  mode: transient
+  groups:
+  - name: coupled
+    equations:
+    - a.b
+    - a
+time:
+  initial: 0
+  final: 0.2
+  dt: 0.1
+  max_steps: 4
+visualization:
+  enabled: false
+output:
+  directory: results/external-lifecycle
+  metrics: metrics.json

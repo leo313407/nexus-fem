@@ -1,0 +1,202 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- thermal
+meshes:
+- name: core
+  file: two-layer.mesh
+  parallel: true
+fields:
+- name: temperature
+  mesh: core
+  family: H1
+  order: 1
+  initial_value: 350.0
+  quantity: temperature
+  unit: K
+materials:
+- id: fuel
+  name: fuel
+  model: RegressionFuel
+  phase: solid
+  properties:
+    mass_density:
+      provider: material_library.constant
+      unit: kg/m3
+      value: 10900.0
+    specific_heat_capacity:
+      provider: material_library.constant
+      unit: J/(kg K)
+      value: 300.0
+    thermal_conductivity:
+      provider: material_library.staged_linear_temperature
+      unit: W/(m K)
+      execution: host_staged
+      parameters:
+        reference_value:
+          value: 3.0
+          unit: W/(m K)
+        reference_temperature:
+          value: 300.0
+          unit: K
+        temperature_coefficient:
+          value: 0.001
+          unit: 1/K
+        temperature_min:
+          value: 250.0
+          unit: K
+        temperature_max:
+          value: 1000.0
+          unit: K
+- id: moderator
+  name: moderator
+  model: RegressionModerator
+  phase: solid
+  properties:
+    mass_density:
+      provider: material_library.constant
+      unit: kg/m3
+      value: 1000.0
+    specific_heat_capacity:
+      provider: material_library.constant
+      unit: J/(kg K)
+      value: 1000.0
+    thermal_conductivity:
+      provider: material_library.constant
+      unit: W/(m K)
+      value: 0.6
+material_maps:
+- name: core_materials
+  mesh: core
+  assignments:
+  - material: fuel
+    attributes:
+    - 1
+  - material: moderator
+    attributes:
+    - 2
+systems:
+- name: heat
+  type: transient_composed
+  equation:
+    fields:
+    - temperature
+    kernels:
+    - name: accumulation
+      type: thermal.energy.storage
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: diffusion
+      type: thermal.energy.diffusion
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: advection
+      type: thermal.energy.advection
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: source
+      type: thermal.energy.source
+      fields:
+      - temperature
+      parameters:
+        source_expression: ''
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: stabilization
+      type: thermal.energy.stabilization
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    observables:
+    - name: energy
+      type: thermal.energy.integral
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: material
+      type: thermal.energy.material_diagnostics
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: temperature
+      type: bounds
+      test_field: temperature
+      parameters:
+        execute_on: after_step
+        initial: true
+    - name: balance
+      type: equation_balance
+      test_field: temperature
+    - name: transport
+      type: transport_numbers
+      test_field: temperature
+      parameters:
+        velocity: []
+        velocity_source_system: ''
+        diffusivity: 1
+        threshold: 1
+        policy: warn
+        stabilized: false
+    boundary_conditions:
+    - name: boundary_0
+      type: dirichlet
+      attributes:
+      - 1
+      value: 400
+      unit: K
+    - name: boundary_1
+      type: dirichlet
+      attributes:
+      - 2
+      value: 300
+      unit: K
+  material_state:
+    temperature:
+      field: temperature
+      unit: K
+      time_level: accepted
+  material_map: core_materials
+  assembly: full
+  execution:
+    bdf_order: 1
+time:
+  initial: 0.0
+  final: 0.2
+  dt: 0.1
+  max_steps: 2
+output:
+  directory: results/material-two-layer
+  metrics: metrics.json
+solve:
+  mode: transient

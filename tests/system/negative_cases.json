@@ -1,0 +1,70 @@
+{
+  "invalid-unknown-kernel.yaml": {
+    "message": "Unknown contribution: magic",
+    "exit_code": 1
+  },
+  "invalid-unknown-kernel-coefficient.yaml": {
+    "message": "Unknown coefficient: missing_coefficient",
+    "exit_code": 1
+  },
+  "invalid-legacy-system-schema.yaml": {
+    "message": "not a recognized system setting",
+    "exit_code": 1
+  },
+  "invalid-duplicate-coefficient.yaml": {
+    "message": "name is duplicated: duplicated",
+    "exit_code": 1
+  },
+  "invalid-unknown-bc-coefficient.yaml": {
+    "message": "Unknown coefficient: missing",
+    "exit_code": 1
+  },
+  "invalid-expression-dimension.yaml": {
+    "message": "symbol 'z' is available only on a 3D mesh",
+    "exit_code": 1
+  },
+  "invalid-value-missing.yaml": {
+    "message": ".value is required for coefficient type value",
+    "exit_code": 1
+  },
+  "invalid-value-expression.yaml": {
+    "message": ".expression is not allowed for coefficient type value",
+    "exit_code": 1
+  },
+  "invalid-expression-missing.yaml": {
+    "message": ".expression is required for coefficient type expression",
+    "exit_code": 1
+  },
+  "invalid-expression-parameter.yaml": {
+    "message": ".parameters.scale must be finite",
+    "exit_code": 1
+  },
+  "invalid_darcy_boundary_overlap.yaml": {
+    "message": "pressure attributes overlap",
+    "exit_code": 1
+  },
+  "invalid_darcy_chebyshev_order.yaml": {
+    "message": "has invalid convergence controls",
+    "exit_code": 1
+  },
+  "invalid_darcy_cg.yaml": {
+    "message": "CG cannot solve a declared saddle-point system",
+    "exit_code": 1
+  },
+  "invalid_darcy_duplicate_kernel.yaml": {
+    "message": "Duplicate contribution instance: resistance",
+    "exit_code": 1
+  },
+  "invalid-transient-time.yaml": {
+    "message": "requires valid case.time interval, dt, and step controls",
+    "exit_code": 1
+  },
+  "invalid-transient-unreachable.yaml": {
+    "message": "max_steps * dt cannot reach final time",
+    "exit_code": 1
+  },
+  "invalid-transient-restart.yaml": {
+    "message": "Cannot read checkpoint manifest",
+    "exit_code": 1
+  }
+}

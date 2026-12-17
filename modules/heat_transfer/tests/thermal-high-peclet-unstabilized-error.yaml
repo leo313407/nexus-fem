@@ -1,0 +1,143 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- thermal
+meshes:
+- name: thermal_mesh
+  nx: 4
+  ny: 4
+  parallel: true
+fields:
+- name: temperature
+  mesh: thermal_mesh
+  family: H1
+  order: 1
+  components: 1
+  quantity: temperature
+  unit: K
+systems:
+- name: heat
+  type: transient_composed
+  equation:
+    fields:
+    - temperature
+    kernels:
+    - name: accumulation
+      type: thermal.energy.storage
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: diffusion
+      type: thermal.energy.diffusion
+      fields:
+      - temperature
+      parameters:
+        diffusivity: 0.002
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: advection
+      type: thermal.energy.advection
+      fields:
+      - temperature
+      parameters:
+        advection_velocity:
+        - 1
+        - 0.5
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: source
+      type: thermal.energy.source
+      fields:
+      - temperature
+      parameters:
+        source_expression: ''
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: stabilization
+      type: thermal.energy.stabilization
+      fields:
+      - temperature
+      parameters:
+        advection_velocity:
+        - 1
+        - 0.5
+        diffusivity: 0.002
+        stabilization: none
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    observables:
+    - name: energy
+      type: thermal.energy.integral
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: material
+      type: thermal.energy.material_diagnostics
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: temperature
+      type: bounds
+      test_field: temperature
+      parameters:
+        execute_on: after_step
+        initial: true
+    - name: balance
+      type: equation_balance
+      test_field: temperature
+    - name: transport
+      type: transport_numbers
+      test_field: temperature
+      parameters:
+        velocity:
+        - 1
+        - 0.5
+        velocity_source_system: ''
+        diffusivity: 0.002
+        threshold: 1
+        policy: error
+        stabilized: false
+    boundary_conditions:
+    - name: boundary_0
+      type: dirichlet
+      value: 0
+  assembly: full
+  execution:
+    bdf_order: 1
+time:
+  initial: 0.0
+  final: 0.001
+  dt: 0.001
+  max_steps: 1
+output:
+  directory: results/thermal-high-peclet-error
+  metrics: metrics.json
+visualization:
+  enabled: false
+solve:
+  mode: transient

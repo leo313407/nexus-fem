@@ -1,0 +1,94 @@
+case_version: 3
+runtime: {device: cpu}
+modules: [neutronics]
+solve: {mode: steady}
+meshes:
+- {name: core, nx: 8, ny: 8, lx: 1.0, ly: 1.0}
+fields:
+- name: flux_0
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  initial_value: 0.0
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+- name: flux_1
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  initial_value: 0.0
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+- name: flux_2
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  initial_value: 0.0
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+- name: flux_3
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  initial_value: 0.0
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+systems:
+- name: multigroup
+  type: composed
+  equation:
+    fields: [flux_0, flux_1, flux_2, flux_3]
+    kernels:
+    - name: diffusion
+      type: neutronics.diffusion
+      fields: [flux_0, flux_1, flux_2, flux_3]
+      parameters: &id001
+        absorption: [0.01, 0.03, 0.06, 0.08]
+        chi: [1, 0, 0, 0]
+        diffusion: [1.5, 0.9, 0.5, 0.3]
+        groups: 4
+        neutron_speed: [1000000000, 20000000, 1000000, 220000]
+        nu_fission: [0.004, 0.01, 0.03, 0.06]
+        scattering: [0, 0, 0, 0, 0.02, 0, 0, 0, 0, 0.03, 0, 0, 0, 0, 0.04, 0]
+    - name: removal
+      type: neutronics.removal
+      fields: [flux_0, flux_1, flux_2, flux_3]
+      parameters: *id001
+    - name: scatter
+      type: neutronics.scattering
+      fields: [flux_0, flux_1, flux_2, flux_3]
+      parameters: *id001
+      representation: native
+    - name: production
+      type: neutronics.fission
+      fields: [flux_0, flux_1, flux_2, flux_3]
+      scale: -1
+      parameters: *id001
+      representation: native
+      preconditioning: false
+    - name: source
+      type: source_family
+      fields: [flux_0, flux_1, flux_2, flux_3]
+      parameters:
+        values: [1, 0, 0, 0]
+    observables:
+    - name: material
+      type: neutronics.material_diagnostics
+      fields: [flux_0, flux_1, flux_2, flux_3]
+      parameters: *id001
+    - name: group_flux
+      type: integral_each
+      fields: [flux_0, flux_1, flux_2, flux_3]
+      parameters: {name_pattern: 'group_{index}_flux_integral'}
+    boundary_conditions:
+    - {name: boundary_0, type: reflective, value: 0}
+  solver: {type: gmres, preconditioner: block_diagonal, relative_tolerance: 1.0e-10, absolute_tolerance: 1.0e-12,
+    max_iterations: 300}
+  execution: {solve_mode: linear}
+  assembly: full
+output: {directory: results/manual-multigroup, metrics: metrics.json}
+visualization: {enabled: false}

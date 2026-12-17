@@ -1,0 +1,27 @@
+case_version: 3
+modules:
+- diffusion
+meshes:
+- name: mesh
+  nx: 2
+  ny: 2
+fields:
+- name: solution
+  mesh: mesh
+  family: H1
+  order: 1
+coefficients:
+- name: missing_expression
+  type: expression
+systems:
+- name: Invalid
+  equation:
+    fields:
+    - solution
+    kernels:
+    - type: diffusion
+      coefficient: missing_expression
+      name: diffusion_0
+      test_field: solution
+      trial_field: solution
+  type: composed

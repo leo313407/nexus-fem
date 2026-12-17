@@ -1,0 +1,133 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- thermal
+solve:
+  mode: steady
+meshes:
+- name: slab
+  nx: 8
+  ny: 8
+  lx: 1.0
+  ly: 1.0
+fields:
+- name: temperature
+  mesh: slab
+  family: H1
+  order: 1
+  initial_value: 1.4
+  quantity: temperature
+  unit: K
+materials:
+- id: slab_material
+  name: slab_material
+  model: ThermalLinearConductivity
+  phase: solid
+  properties:
+    thermal_conductivity:
+      provider: heat_transfer.linear_thermal_conductivity
+      unit: W/(m K)
+      execution: device_native
+      parameters:
+        reference_value:
+          value: 1.0
+          unit: W/(m K)
+        reference_temperature:
+          value: 1.0
+          unit: K
+        temperature_coefficient:
+          value: 0.2
+          unit: 1/K
+        temperature_min:
+          value: 0.1
+          unit: K
+        temperature_max:
+          value: 3.0
+          unit: K
+material_maps:
+- name: slab_properties
+  mesh: slab
+  assignments:
+  - material: slab_material
+    attributes:
+    - 1
+systems:
+- name: heat
+  type: composed
+  equation:
+    fields:
+    - temperature
+    kernels:
+    - name: thermal_conductivity
+      type: thermal.conduction
+      test_field: temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+      parameters:
+        conductivity: 1
+        reference_temperature: 0
+        temperature_coefficient: 0
+      material_map: slab_properties
+      material_state:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: source
+      type: source
+      test_field: temperature
+      coefficient: -0.2
+    boundary_conditions:
+    - type: dirichlet
+      attributes:
+      - 4
+      value: 1.0
+      name: boundary_0
+      field: temperature
+    - type: dirichlet
+      attributes:
+      - 2
+      value: 2.0
+      name: boundary_1
+      field: temperature
+    observables:
+    - name: accepted_conductivity_l2
+      type: thermal.conductivity
+      test_field: temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+      parameters:
+        conductivity: 1
+        reference_temperature: 0
+        temperature_coefficient: 0
+      material_map: slab_properties
+      material_state:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: reference_l2_error
+      type: l2_error
+      test_field: temperature
+      parameters:
+        expression: 1+x
+  material_map: slab_properties
+  assembly: auto
+  solver:
+    type: gmres
+    relative_tolerance: 1.0e-10
+    max_iterations: 120
+  execution:
+    solve_mode: nonlinear
+    check_tangent: true
+    residual_scale: 2.0
+    preconditioner_interval: 2
+output:
+  directory: results/nonlinear-conduction-mms

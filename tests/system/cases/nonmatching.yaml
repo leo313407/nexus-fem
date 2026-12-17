@@ -1,0 +1,115 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- diffusion
+- thermal
+- neutronics
+meshes:
+- name: coarse
+  nx: 4
+  ny: 4
+  lx: 1.0
+  ly: 1.0
+- name: fine
+  nx: 6
+  ny: 6
+  lx: 1.0
+  ly: 1.0
+fields:
+- name: flux
+  mesh: coarse
+  family: H1
+  order: 1
+  initial_value: 1.0
+- name: temperature
+  mesh: fine
+  family: H1
+  order: 1
+  initial_value: 1.0
+coefficients:
+- name: feedback
+  type: coupled_feedback
+  dependencies:
+    field: Thermal
+  parameters:
+    base: 1.0
+    slope: 0.0
+    reference: 0.0
+- name: fission
+  type: coupled_fission
+  dependencies:
+    flux_system: Neutron
+  parameters:
+    ef: 0.0
+    sigma0: 0.0
+    alpha: 0.0
+    reference: 0.0
+systems:
+- name: Neutron
+  type: composed
+  equation:
+    fields:
+    - flux
+    kernels:
+    - type: diffusion
+      coefficient: 1.0
+      name: diffusion_0
+      test_field: flux
+      trial_field: flux
+    - type: mass
+      coefficient: feedback
+      name: mass_1
+      test_field: flux
+      trial_field: flux
+    - type: source
+      coefficient: 1.0
+      name: source_2
+      test_field: flux
+    boundary_conditions:
+    - type: dirichlet
+      value: 1.0
+      name: boundary_0
+      field: flux
+- name: Thermal
+  type: composed
+  equation:
+    fields:
+    - temperature
+    kernels:
+    - type: diffusion
+      coefficient: 1.0
+      name: diffusion_0
+      test_field: temperature
+      trial_field: temperature
+    - type: source
+      coefficient: fission
+      name: source_1
+      test_field: temperature
+    boundary_conditions:
+    - type: dirichlet
+      value: 1.0
+      name: boundary_0
+      field: temperature
+coupling:
+  max_iterations: 4
+  relative_tolerance: 1.0e-10
+  mesh_relation: auto
+  transfers:
+  - source: Thermal
+    target: Neutron
+    purpose: feedback
+    frequency: per_iteration
+    method: gslib_nodal
+    conservation: global_integral
+  - source: Neutron
+    target: Thermal
+    purpose: fission_source
+    frequency: per_iteration
+    method: gslib_nodal
+    conservation: global_integral
+output:
+  directory: results/nonmatching
+  metrics: metrics.json
+solve:
+  mode: steady

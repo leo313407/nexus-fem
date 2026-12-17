@@ -1,0 +1,118 @@
+# Mathematical nonlinear storage and boundary demonstration, not a reactor model.
+case_version: 3
+modules:
+- tutorial
+meshes:
+- name: domain
+  nx: 8
+  ny: 8
+  parallel: true
+fields:
+- name: u
+  mesh: domain
+  family: H1
+  order: 1
+  quantity: concentration
+  unit: '1'
+  initial_value: 0.7
+systems:
+- name: reaction
+  type: composed
+  equation:
+    fields:
+    - u
+    kernels:
+    - name: cubic
+      type: CubicReaction
+      test_field: u
+      parameters:
+        rate: 2
+      bindings:
+        concentration:
+          field: u
+          unit: 1
+          time_level: current
+    - name: storage
+      type: CubicStorage
+      test_field: u
+      bindings: &id001
+        concentration:
+          field: u
+          unit: '1'
+          time_level: current
+      time_derivative: true
+    - name: diffusion
+      type: diffusion
+      test_field: u
+      trial_field: u
+      coefficient: 1.0
+    observables:
+    - name: error
+      type: l2_error
+      test_field: u
+      parameters:
+        expression: '1'
+    - name: stored
+      type: StoredQuantity
+      test_field: u
+      bindings: *id001
+    - name: boundary_exchange
+      type: BoundaryExchange
+      test_field: u
+      bindings: *id001
+    - name: balance
+      type: equation_balance
+      test_field: u
+      parameters:
+        decomposition: residual
+        absolute_reference: 1.0
+    boundary_conditions:
+    - name: nonlinear_outflow
+      type: CubicBoundary
+      field: u
+      attributes:
+      - 1
+      - 2
+      - 3
+      - 4
+      bindings: *id001
+  solver:
+    type: gmres
+    preconditioner: local_ilu
+    relative_tolerance: 1.0e-11
+    max_iterations: 200
+  execution:
+    check_tangent: true
+    bdf_order: 1
+    field_scale: 1.0
+    residual_scale: 1.0
+    newton_absolute_tolerance: 1.0e-12
+    newton_relative_tolerance: 1.0e-12
+visualization:
+  enabled: false
+solve:
+  mode: transient
+time:
+  initial: 0.0
+  final: 1000000.0
+  dt: 10.0
+  max_steps: 30
+  output_interval: 0
+  pseudo_steady:
+    residual_tolerance: 1.0e-08
+    update_tolerance: 1.0e-08
+    balance_tolerance: 1.0e-08
+    min_dt: 0.0001
+    max_dt: 10000.0
+    growth: 2.0
+    shrink: 0.5
+    max_retries: 5
+coupling:
+  field_scales:
+    u: 1.0
+runtime:
+  device: cpu
+  device_policy: round_robin_shared
+output:
+  directory: results/tutorial-nonlinear-storage
+  metrics: metrics.json

@@ -1,0 +1,8 @@
+case,repeats,wall_s,wall_cv_pct,init_steady_s,trans_solve_s,linear_iters,lin_change_pct,wall_speedup,solve_speedup
+"10-step timing ($T=0.2\,\mathrm{s}$), CPU constant",n=6,24.865,0.59%,5.069,18.804,1655,—,1.00x,1.00x
+"10-step timing ($T=0.2\,\mathrm{s}$), CPU Eisenstat--Walker",n=6,16.385,0.30%,2.185,13.222,950,-42.6%,1.52x,1.42x
+"10-step timing ($T=0.2\,\mathrm{s}$), CUDA constant",n=6,20.055,0.63%,4.091,14.911,2622,—,1.00x,1.00x
+"10-step timing ($T=0.2\,\mathrm{s}$), CUDA Eisenstat--Walker",n=6,13.005,0.56%,1.780,10.286,1311,-50.0%,1.54x,1.45x
+"10-step timing ($T=0.2\,\mathrm{s}$), CUDA EW + PC reuse(3)",n=6,11.880,1.33%,1.604,9.254,1314,-49.9%,1.69x,1.61x
+"100-step verification ($T=2.0\,\mathrm{s}$), CPU EW vs. const",n=1,128.59 (vs. 189.27),—,—,125.40 (vs. 183.26),7377 (vs. 12947),-43.0%,1.47x,1.46x
+"100-step verification ($T=2.0\,\mathrm{s}$), CUDA EW vs. const",n=1,94.03 (vs. 151.15),—,—,91.12 (vs. 145.90),9432 (vs. 20571),-54.1%,1.61x,1.60x

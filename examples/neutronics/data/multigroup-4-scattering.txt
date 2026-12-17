@@ -1,0 +1,5 @@
+# target-major dense matrix; zeros are omitted only by value, not by position
+0 0 0 0
+0.02 0 0 0
+0 0.03 0 0
+0 0 0.04 0

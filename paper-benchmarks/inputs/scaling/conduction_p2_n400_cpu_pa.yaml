@@ -1,0 +1,151 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- thermal
+solve:
+  mode: steady
+  groups:
+  - name: coupled
+    equations:
+    - heat
+    solve_mode: nonlinear
+    newton:
+      tangent: analytic
+      relative_tolerance: 1.0e-11
+      absolute_tolerance: 1.0e-13
+      max_iterations: 60
+      print_level: 0
+meshes:
+- name: slab
+  nx: 400
+  ny: 400
+  lx: 1.0
+  ly: 1.0
+  parallel: true
+fields:
+- name: temperature
+  mesh: slab
+  family: H1
+  order: 2
+  initial_value: 1.1
+  quantity: temperature
+  unit: K
+materials:
+- id: slab_material
+  name: slab_material
+  model: ThermalLinearConductivity
+  phase: solid
+  properties:
+    thermal_conductivity:
+      provider: heat_transfer.linear_thermal_conductivity
+      unit: W/(m K)
+      execution: device_native
+      parameters:
+        reference_value:
+          value: 1.0
+          unit: W/(m K)
+        reference_temperature:
+          value: 1.0
+          unit: K
+        temperature_coefficient:
+          value: 0.2
+          unit: 1/K
+        temperature_min:
+          value: 0.1
+          unit: K
+        temperature_max:
+          value: 3.0
+          unit: K
+material_maps:
+- name: slab_properties
+  mesh: slab
+  assignments:
+  - material: slab_material
+    attributes:
+    - 1
+systems:
+- name: heat
+  type: composed
+  equation:
+    fields:
+    - temperature
+    kernels:
+    - name: thermal_conductivity
+      type: thermal.conduction
+      test_field: temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+      parameters:
+        conductivity: 1
+        reference_temperature: 0
+        temperature_coefficient: 0
+      material_map: slab_properties
+      material_state:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+      integration_order: 8
+    - name: source
+      type: source
+      test_field: temperature
+      parameters:
+        expression: 0.5*pi*pi*(1+0.2*0.25*sin(pi*x)*sin(pi*y))*sin(pi*x)*sin(pi*y)-0.2*0.0625*pi*pi*(pow(cos(pi*x)*sin(pi*y),2)+pow(sin(pi*x)*cos(pi*y),2))
+    boundary_conditions:
+    - name: exact_boundary
+      type: dirichlet
+      field: temperature
+      value: 1.0
+    observables:
+    - name: accepted_conductivity_l2
+      type: thermal.conductivity
+      test_field: temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+      parameters:
+        conductivity: 1
+        reference_temperature: 0
+        temperature_coefficient: 0
+      material_map: slab_properties
+      material_state:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: reference_l2_error
+      type: l2_error
+      test_field: temperature
+      parameters:
+        expression: 1+0.25*sin(pi*x)*sin(pi*y)
+        integration_order: 10
+  material_map: slab_properties
+  assembly: partial
+  solver:
+    type: gmres
+    relative_tolerance: 1.0e-12
+    max_iterations: 10000
+    preconditioner: mass_schur_amg
+    absolute_tolerance: 1.0e-14
+  execution:
+    solve_mode: nonlinear
+    check_tangent: false
+    residual_scale: 2.0
+    preconditioner_interval: 2
+    newton_print_level: 0
+output:
+  directory: output/conduction_p2_n400_cpu_pa
+    \u590D\u6D4B/runs/c1_heat/heat-p2-n400-cpu-partial/solution"
+  metrics: metrics.json
+  file_visualization:
+    enabled: false
+    format: vtk
+    interval: 0
+visualization:
+  enabled: false

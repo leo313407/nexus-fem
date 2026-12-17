@@ -1,0 +1,70 @@
+case_version: 3
+modules:
+- thermal
+meshes:
+- name: mesh
+  nx: 4
+  ny: 4
+  parallel: true
+fields:
+- name: T
+  mesh: mesh
+  family: H1
+  order: 1
+  quantity: temperature
+  unit: K
+  initial_value: 1
+coefficients:
+- name: reference
+  type: expression
+  expression: 1+x
+systems:
+- name: conduction
+  type: composed
+  equation:
+    fields:
+    - T
+    kernels:
+    - name: conductivity
+      type: thermal.conduction
+      parameters:
+        conductivity: 1
+        reference_temperature: 1
+        temperature_coefficient: 0.1
+      bindings:
+        temperature:
+          field: T
+          unit: K
+          time_level: current
+      material_state:
+        temperature:
+          field: T
+          unit: K
+          time_level: current
+    - name: forcing
+      type: source
+      test_field: T
+      coefficient: -0.1
+    observables:
+    - name: error
+      type: l2_error
+      test_field: T
+      parameters:
+        expression: 1+x
+    boundary_conditions:
+    - name: fixed
+      type: dirichlet
+      field: T
+      value: reference
+  solver:
+    type: gmres
+    preconditioner: lagged_diffusion
+    relative_tolerance: 1.0e-12
+    max_iterations: 1000
+visualization:
+  enabled: false
+output:
+  directory: results/composition-conduction
+  metrics: metrics.json
+solve:
+  mode: steady

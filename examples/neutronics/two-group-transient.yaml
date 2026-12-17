@@ -1,0 +1,153 @@
+case_version: 3
+runtime:
+  device: cpu
+visualization:
+  enabled: false
+modules:
+- neutronics
+solve:
+  mode: transient
+meshes:
+- name: core
+  nx: 8
+  ny: 8
+  lx: 1.0
+  ly: 1.0
+fields:
+- name: flux_fast
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  initial_value: 90.9090909090909
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+- name: flux_thermal
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  initial_value: 22.7272727272727
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+systems:
+- name: two_group
+  type: transient_composed
+  equation:
+    fields:
+    - flux_fast
+    - flux_thermal
+    kernels:
+    - name: diffusion
+      type: neutronics.two_group.diffusion
+      fields:
+      - flux_fast
+      - flux_thermal
+      parameters: &id001
+        absorption:
+        - 0.01
+        - 0.08
+        diffusion:
+        - 1.5
+        - 0.4
+        downscatter: 0.02
+        neutron_speed:
+        - 1000000000
+        - 220000
+        nu_fission:
+        - 0.004
+        - 0.06
+        reference_temperature: 300
+        require_subcritical: true
+        temperature: 300
+        temperature_coefficients:
+        - 0
+        - 0
+        - 0
+        - 0.0002
+        - 0
+        - 0
+        - -0.0003
+    - name: absorption
+      type: neutronics.two_group.absorption
+      fields:
+      - flux_fast
+      - flux_thermal
+      parameters: *id001
+    - name: removal
+      type: neutronics.two_group.removal
+      fields:
+      - flux_fast
+      - flux_thermal
+      parameters: *id001
+    - name: downscatter
+      type: neutronics.two_group.downscatter
+      fields:
+      - flux_fast
+      - flux_thermal
+      parameters: *id001
+    - name: production
+      type: neutronics.two_group.fission
+      fields:
+      - flux_fast
+      - flux_thermal
+      scale: -1
+      parameters: *id001
+    - name: source
+      type: source_family
+      fields:
+      - flux_fast
+      - flux_thermal
+      parameters:
+        values:
+        - 1
+        - 0
+    - name: storage
+      type: neutronics.two_group.storage
+      fields:
+      - flux_fast
+      - flux_thermal
+      parameters: *id001
+    observables:
+    - name: material
+      type: neutronics.two_group.material_diagnostics
+      fields:
+      - flux_fast
+      - flux_thermal
+      parameters: *id001
+    - name: fast_flux_integral
+      type: integral
+      test_field: flux_fast
+    - name: fast_flux_mean
+      type: mean
+      test_field: flux_fast
+    - name: thermal_flux_integral
+      type: integral
+      test_field: flux_thermal
+    - name: thermal_flux_mean
+      type: mean
+      test_field: flux_thermal
+    - name: flux_layout
+      type: field_layout
+      test_field: flux_fast
+    boundary_conditions:
+    - name: boundary_0
+      type: reflective
+      value: 0
+  assembly: auto
+  solver:
+    type: gmres
+    preconditioner: block_diagonal
+    relative_tolerance: 1.0e-11
+    absolute_tolerance: 1.0e-13
+    max_iterations: 300
+  execution:
+    bdf_order: 3
+time:
+  initial: 0.0
+  final: 4.0e-06
+  dt: 1.0e-06
+  max_steps: 4
+output:
+  directory: results/two-group-transient
+  metrics: metrics.json

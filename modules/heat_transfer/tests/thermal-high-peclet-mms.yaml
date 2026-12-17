@@ -1,0 +1,162 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- thermal
+meshes:
+- name: thermal_mesh
+  nx: 4
+  ny: 4
+  parallel: true
+fields:
+- name: temperature
+  mesh: thermal_mesh
+  family: H1
+  order: 2
+  components: 1
+  initial_function: heat_initial
+  quantity: temperature
+  unit: K
+systems:
+- name: heat
+  type: transient_composed
+  equation:
+    fields:
+    - temperature
+    kernels:
+    - name: accumulation
+      type: thermal.energy.storage
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: diffusion
+      type: thermal.energy.diffusion
+      fields:
+      - temperature
+      parameters:
+        diffusivity: 0.002
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: advection
+      type: thermal.energy.advection
+      fields:
+      - temperature
+      parameters:
+        advection_velocity:
+        - 1
+        - 0.5
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: source
+      type: thermal.energy.source
+      fields:
+      - temperature
+      parameters:
+        source_expression: exp(-t)*((-1+2*pi*pi*0.002)*sin(pi*x)*sin(pi*y)+pi*(1*cos(pi*x)*sin(pi*y)+0.5*sin(pi*x)*cos(pi*y)))
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: stabilization
+      type: thermal.energy.stabilization
+      fields:
+      - temperature
+      parameters:
+        advection_velocity:
+        - 1
+        - 0.5
+        diffusivity: 0.002
+        stabilization: supg
+        supg_scale: 1
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    observables:
+    - name: energy
+      type: thermal.energy.integral
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: material
+      type: thermal.energy.material_diagnostics
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: temperature
+      type: bounds
+      test_field: temperature
+      parameters:
+        execute_on: after_step
+        initial: true
+    - name: temperature_l2_error
+      type: l2_error
+      test_field: temperature
+      parameters:
+        expression: exp(-t)*sin(pi*x)*sin(pi*y)
+        execute_on: after_step
+    - name: balance
+      type: equation_balance
+      test_field: temperature
+    - name: transport
+      type: transport_numbers
+      test_field: temperature
+      parameters:
+        velocity:
+        - 1
+        - 0.5
+        velocity_source_system: ''
+        diffusivity: 0.002
+        threshold: 1
+        policy: error
+        stabilized: true
+    boundary_conditions:
+    - name: boundary_0
+      type: dirichlet
+      value: 0
+  assembly: auto
+  solver:
+    type: gmres
+    preconditioner: auto
+    relative_tolerance: 1.0e-11
+    absolute_tolerance: 1.0e-14
+    max_iterations: 500
+    krylov_dimension: 80
+  execution:
+    bdf_order: 1
+time:
+  initial: 0.0
+  final: 0.02
+  dt: 0.0005
+  max_steps: 40
+output:
+  directory: results/thermal-high-peclet-mms
+  metrics: metrics.json
+visualization:
+  enabled: false
+solve:
+  mode: transient
+coefficients:
+- name: heat_initial
+  type: expression
+  expression: exp(-t)*sin(pi*x)*sin(pi*y)

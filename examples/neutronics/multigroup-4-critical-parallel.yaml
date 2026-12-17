@@ -1,0 +1,230 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- neutronics
+solve:
+  mode: eigenvalue
+  eigenvalue:
+    max_iterations: 300
+    eigenvalue_tolerance: 1.0e-08
+    residual_tolerance: 1.0e-08
+meshes:
+- name: core
+  nx: 8
+  ny: 8
+  lx: 1.0
+  ly: 1.0
+  parallel: true
+fields:
+- name: flux
+  count: 4
+  name_pattern: flux_{index}
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  initial_value: 1.0
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+systems:
+- name: critical
+  type: composed
+  equation:
+    fields:
+    - flux_0
+    - flux_1
+    - flux_2
+    - flux_3
+    kernels:
+    - name: diffusion
+      type: neutronics.diffusion
+      fields:
+      - flux_0
+      - flux_1
+      - flux_2
+      - flux_3
+      parameters: &id001
+        absorption:
+        - 0.01
+        - 0.03
+        - 0.06
+        - 0.08
+        chi:
+        - 1
+        - 0
+        - 0
+        - 0
+        diffusion:
+        - 1.5
+        - 0.9
+        - 0.5
+        - 0.3
+        groups: 4
+        neutron_speed:
+        - 1000000000
+        - 20000000
+        - 1000000
+        - 220000
+        nu_fission:
+        - 0.004
+        - 0.01
+        - 0.03
+        - 0.06
+        scattering:
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0.02
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0.03
+        - 0
+        - 0
+        - 0
+        - 0
+        - 0.04
+        - 0
+    - name: removal
+      type: neutronics.removal
+      fields:
+      - flux_0
+      - flux_1
+      - flux_2
+      - flux_3
+      parameters: *id001
+    - name: scatter
+      type: neutronics.scattering
+      fields:
+      - flux_0
+      - flux_1
+      - flux_2
+      - flux_3
+      parameters: *id001
+      representation: structured
+    - name: production
+      type: neutronics.fission
+      fields:
+      - flux_0
+      - flux_1
+      - flux_2
+      - flux_3
+      scale: -1
+      parameters: *id001
+      representation: structured
+      preconditioning: false
+    - name: source
+      type: source_family
+      fields:
+      - flux_0
+      - flux_1
+      - flux_2
+      - flux_3
+      parameters:
+        first_value: 1
+        values:
+        - 1
+        - 0
+        - 0
+        - 0
+    observables:
+    - name: material
+      type: neutronics.material_diagnostics
+      fields:
+      - flux_0
+      - flux_1
+      - flux_2
+      - flux_3
+      parameters: *id001
+    - name: group_flux
+      type: integral_each
+      fields:
+      - flux_0
+      - flux_1
+      - flux_2
+      - flux_3
+      parameters:
+        name_pattern: group_{index}_flux_integral
+    boundary_conditions:
+    - name: boundary_0
+      type: reflective
+      value: 0
+  eigenproblem:
+    left:
+      fields:
+      - flux_0
+      - flux_1
+      - flux_2
+      - flux_3
+      kernels:
+      - name: diffusion
+        type: neutronics.diffusion
+        fields:
+        - flux_0
+        - flux_1
+        - flux_2
+        - flux_3
+        parameters: *id001
+      - name: removal
+        type: neutronics.removal
+        fields:
+        - flux_0
+        - flux_1
+        - flux_2
+        - flux_3
+        parameters: *id001
+      - name: scatter
+        type: neutronics.scattering
+        fields:
+        - flux_0
+        - flux_1
+        - flux_2
+        - flux_3
+        parameters: *id001
+        representation: structured
+      boundary_conditions:
+      - name: boundary_0
+        type: reflective
+        value: 0
+    right:
+      fields:
+      - flux_0
+      - flux_1
+      - flux_2
+      - flux_3
+      kernels:
+      - name: production
+        type: neutronics.fission
+        fields:
+        - flux_0
+        - flux_1
+        - flux_2
+        - flux_3
+        parameters: *id001
+        representation: structured
+        preconditioning: false
+      boundary_conditions: []
+    normalization:
+      fields:
+      - flux_0
+      - flux_1
+      - flux_2
+      - flux_3
+      kernels: []
+      boundary_conditions: []
+    normalization_value: 1
+    audit_combination:
+    - 1
+    - -1
+  solver:
+    type: gmres
+    preconditioner: block_diagonal
+    relative_tolerance: 1.0e-10
+    absolute_tolerance: 1.0e-12
+    max_iterations: 300
+output:
+  directory: results/multigroup-4-critical-parallel
+  metrics: metrics.json

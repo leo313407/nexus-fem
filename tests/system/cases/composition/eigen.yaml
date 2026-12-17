@@ -1,0 +1,74 @@
+case_version: 3
+modules:
+- diffusion
+meshes:
+- name: mesh
+  nx: 3
+  ny: 3
+  parallel: true
+fields:
+- name: u
+  mesh: mesh
+  family: H1
+  order: 1
+  initial_value: 1
+systems:
+- name: equation
+  type: composed
+  equation:
+    fields:
+    - u
+    kernels:
+    - name: ordinary
+      type: mass
+      test_field: u
+      trial_field: u
+      coefficient: 2
+    boundary_conditions: []
+  eigenproblem:
+    left:
+      fields:
+      - u
+      kernels:
+      - name: loss
+        type: mass
+        test_field: u
+        trial_field: u
+        coefficient: 2
+      boundary_conditions: []
+    right:
+      fields:
+      - u
+      kernels:
+      - name: production
+        type: mass
+        test_field: u
+        trial_field: u
+        coefficient: 1
+      boundary_conditions: []
+    normalization:
+      fields:
+      - u
+      kernels:
+      - name: norm
+        type: source
+        test_field: u
+        coefficient: 1
+      boundary_conditions: []
+    normalization_value: 1
+    options:
+      eigenvalue_tolerance: 1.0e-11
+      max_iterations: 20
+      residual_tolerance: 1.0e-10
+  solver:
+    type: cg
+    preconditioner: jacobi
+    relative_tolerance: 1.0e-12
+    max_iterations: 300
+visualization:
+  enabled: false
+output:
+  directory: results/composition-eigen
+  metrics: metrics.json
+solve:
+  mode: eigenvalue

@@ -1,0 +1,216 @@
+case_version: 3
+runtime:
+  device: cuda
+modules:
+- darcy
+- thermal
+meshes:
+- name: mesh
+  nx: 400
+  ny: 400
+  parallel: true
+fields:
+- name: velocity
+  mesh: mesh
+  family: RT
+  order: 1
+  quantity: velocity
+  unit: m/s
+- name: pressure
+  mesh: mesh
+  family: L2
+  order: 1
+- name: temperature
+  mesh: mesh
+  family: H1
+  order: 1
+  initial_value: 1.0
+  quantity: temperature
+  unit: K
+systems:
+- name: flow
+  type: composed
+  equation:
+    fields:
+    - velocity
+    - pressure
+    kernels:
+    - name: temperature_resistance
+      type: darcy.resistance
+      parameters:
+        reference_temperature: 1
+        resistance: 1
+        temperature_coefficient: 0.1
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+        velocity:
+          field: velocity
+          time_level: current
+          unit: m/s
+      material_state:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+      integration_order: 8
+    - name: divergence
+      type: divergence
+      test_field: pressure
+      trial_field: velocity
+      scale: -1
+    - name: gradient
+      type: divergence
+      test_field: pressure
+      trial_field: velocity
+      scale: -1
+      transpose: true
+    - name: manufactured_force
+      type: vector_source
+      test_field: velocity
+      parameters:
+        expression_x: (1+0.1*((1+x+y+0.2*sin(pi*x)*sin(pi*y))-1))*(1+0.2*pow(sin(pi*x),2)*sin(2*pi*y))+2*pi*cos(2*pi*x)*sin(2*pi*y)
+        expression_y: (1+0.1*((1+x+y+0.2*sin(pi*x)*sin(pi*y))-1))*(-0.2*sin(2*pi*x)*pow(sin(pi*y),2))+2*pi*sin(2*pi*x)*cos(2*pi*y)
+    observables:
+    - name: velocity_reference_l2_error
+      type: vector_l2_error
+      test_field: velocity
+      parameters:
+        expression_x: (1+0.2*pow(sin(pi*x),2)*sin(2*pi*y))
+        expression_y: (-0.2*sin(2*pi*x)*pow(sin(pi*y),2))
+        integration_order: 10
+    - name: pressure_reference_l2_error
+      type: l2_error
+      test_field: pressure
+      parameters:
+        expression: sin(2*pi*x)*sin(2*pi*y)
+        integration_order: 10
+    - name: velocity_divergence_l2
+      type: div_l2_error
+      test_field: velocity
+    boundary_conditions:
+    - name: normal_flux
+      type: normal_flux
+      field: velocity
+      value: 0
+      parameters:
+        value:
+        - 1
+        - 0
+    zero_mean_fields:
+    - pressure
+    saddle_blocks:
+    - primary: velocity
+      multiplier: pressure
+  solver:
+    type: fgmres
+    preconditioner: mass_schur_amg
+    relative_tolerance: 1.0e-12
+    absolute_tolerance: 1.0e-14
+    max_iterations: 50000
+    krylov_dimension: 200
+    print_level: 0
+  execution:
+    check_tangent: false
+    solve_mode: nonlinear
+  assembly: partial
+- name: energy
+  type: composed
+  equation:
+    fields:
+    - temperature
+    kernels:
+    - name: conduction
+      type: thermal.conduction
+      parameters:
+        conductivity: 1
+        reference_temperature: 1
+        temperature_coefficient: 0.1
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+      material_state:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+      integration_order: 8
+    - name: advection
+      type: thermal.advection
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+        velocity:
+          field: velocity
+          time_level: current
+      integration_order: 8
+    - name: source
+      type: source
+      test_field: temperature
+      parameters:
+        expression: 0.4*pi*pi*(1+0.1*((1+x+y+0.2*sin(pi*x)*sin(pi*y))-1))*sin(pi*x)*sin(pi*y)-0.1*((1+0.2*pi*cos(pi*x)*sin(pi*y))*(1+0.2*pi*cos(pi*x)*sin(pi*y))+(1+0.2*pi*sin(pi*x)*cos(pi*y))*(1+0.2*pi*sin(pi*x)*cos(pi*y)))+(1+0.2*pow(sin(pi*x),2)*sin(2*pi*y))*(1+0.2*pi*cos(pi*x)*sin(pi*y))+(-0.2*sin(2*pi*x)*pow(sin(pi*y),2))*(1+0.2*pi*sin(pi*x)*cos(pi*y))
+    observables:
+    - name: temperature_reference_l2_error
+      type: l2_error
+      test_field: temperature
+      parameters:
+        expression: (1+x+y+0.2*sin(pi*x)*sin(pi*y))
+        integration_order: 10
+    - name: temperature_min
+      type: minimum
+      test_field: temperature
+    - name: temperature_max
+      type: maximum
+      test_field: temperature
+    boundary_conditions:
+    - name: fixed_temperature
+      type: dirichlet
+      field: temperature
+      value: 0
+      parameters:
+        expression: 1+x+y
+  solver:
+    type: fgmres
+    preconditioner: mass_schur_amg
+    relative_tolerance: 1.0e-12
+    absolute_tolerance: 1.0e-14
+    max_iterations: 50000
+    krylov_dimension: 200
+    print_level: 0
+  execution:
+    check_tangent: false
+    solve_mode: nonlinear
+  assembly: partial
+solve:
+  mode: steady
+  groups:
+  - name: coupled
+    equations:
+    - flow
+    - energy
+    solve_mode: nonlinear
+    newton:
+      tangent: analytic
+      relative_tolerance: 1.0e-11
+      absolute_tolerance: 1.0e-13
+      max_iterations: 100
+      preconditioner_interval: 1
+      print_level: 0
+coupling:
+  scheme: auto
+visualization:
+  enabled: false
+output:
+  directory: output/darcy_heat_n400_cuda_pa
+    \u590D\u6D4B/runs/c1_darcy/darcy-p1-n400-cuda-partial/solution"
+  metrics: metrics.json
+  file_visualization:
+    enabled: false
+    format: vtk
+    interval: 0

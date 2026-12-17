@@ -1,0 +1,248 @@
+case_version: 3
+modules:
+- neutronics
+runtime:
+  device: cpu
+solve:
+  mode: eigenvalue
+meshes:
+- name: core
+  file: twigl-h2.msh
+  parallel: true
+fields:
+- name: fast
+  mesh: core
+  family: H1
+  order: 1
+  initial_value: 1.0
+- name: thermal
+  mesh: core
+  family: H1
+  order: 1
+  initial_value: 1.0
+- name: precursor
+  mesh: core
+  family: L2
+  order: 1
+systems:
+- name: twigl
+  type: composed
+  equation:
+    fields:
+    - fast
+    - thermal
+    kernels:
+    - name: diffusion_fast
+      type: diffusion
+      test_field: fast
+      trial_field: fast
+      parameters:
+        values:
+        - 1.4
+        - 1.4
+        - 1.3
+    - name: removal_fast
+      type: mass
+      test_field: fast
+      trial_field: fast
+      parameters:
+        values:
+        - 0.02
+        - 0.02
+        - 0.018
+    - name: diffusion_thermal
+      type: diffusion
+      test_field: thermal
+      trial_field: thermal
+      parameters:
+        values:
+        - 0.4
+        - 0.4
+        - 0.5
+    - name: absorption_thermal
+      type: mass
+      test_field: thermal
+      trial_field: thermal
+      parameters:
+        values:
+        - 0.15
+        - 0.15
+        - 0.05
+    - name: downscatter
+      type: mass
+      test_field: thermal
+      trial_field: fast
+      coefficient: 0.01
+      scale: -1
+    observables:
+    - name: fission_power
+      type: integral_family
+      fields:
+      - fast
+      - thermal
+      parameters:
+        regions: 3
+        weights:
+        - 0.007
+        - 0.007
+        - 0.003
+        - 0.2
+        - 0.2
+        - 0.06
+    - name: fast_flux_integral
+      type: integral
+      test_field: fast
+      coefficient: 1
+    - name: thermal_flux_integral
+      type: integral
+      test_field: thermal
+      coefficient: 1
+    boundary_conditions:
+    - name: fast_boundary
+      type: dirichlet
+      field: fast
+      attributes:
+      - 2
+      - 3
+      value: 0
+    - name: thermal_boundary
+      type: dirichlet
+      field: thermal
+      attributes:
+      - 2
+      - 3
+      value: 0
+  eigenproblem:
+    left:
+      fields:
+      - fast
+      - thermal
+      kernels:
+      - name: diffusion_fast
+        type: diffusion
+        test_field: fast
+        trial_field: fast
+        parameters:
+          values:
+          - 1.4
+          - 1.4
+          - 1.3
+      - name: removal_fast
+        type: mass
+        test_field: fast
+        trial_field: fast
+        parameters:
+          values:
+          - 0.02
+          - 0.02
+          - 0.018
+      - name: diffusion_thermal
+        type: diffusion
+        test_field: thermal
+        trial_field: thermal
+        parameters:
+          values:
+          - 0.4
+          - 0.4
+          - 0.5
+      - name: absorption_thermal
+        type: mass
+        test_field: thermal
+        trial_field: thermal
+        parameters:
+          values:
+          - 0.15
+          - 0.15
+          - 0.05
+      - name: downscatter
+        type: mass
+        test_field: thermal
+        trial_field: fast
+        coefficient: 0.01
+        scale: -1
+      boundary_conditions:
+      - name: fast_boundary
+        type: dirichlet
+        field: fast
+        attributes:
+        - 2
+        - 3
+        value: 0
+      - name: thermal_boundary
+        type: dirichlet
+        field: thermal
+        attributes:
+        - 2
+        - 3
+        value: 0
+    right:
+      fields:
+      - fast
+      - thermal
+      kernels:
+      - name: fission_fast
+        type: mass
+        test_field: fast
+        trial_field: fast
+        parameters:
+          values:
+          - 0.007
+          - 0.007
+          - 0.003
+      - name: fission_thermal
+        type: mass
+        test_field: fast
+        trial_field: thermal
+        parameters:
+          values:
+          - 0.2
+          - 0.2
+          - 0.06
+      boundary_conditions: []
+    normalization:
+      fields:
+      - fast
+      - thermal
+      kernels:
+      - name: power_fast
+        type: source
+        test_field: fast
+        parameters:
+          values:
+          - 0.007
+          - 0.007
+          - 0.003
+      - name: power_thermal
+        type: source
+        test_field: thermal
+        parameters:
+          values:
+          - 0.2
+          - 0.2
+          - 0.06
+      boundary_conditions: []
+    normalization_value: 1
+    options:
+      eigenvalue_tolerance: 1.0e-11
+      max_iterations: 1000
+      residual_tolerance: 1.0e-10
+  solver:
+    type: gmres
+    preconditioner: block_diagonal
+    relative_tolerance: 1.0e-11
+    absolute_tolerance: 1.0e-13
+    max_iterations: 2000
+    krylov_dimension: 100
+  execution:
+    bdf_order: 2
+    solve_mode: linear
+time:
+  initial: 0.0
+  final: 0.5
+  dt: 0.005
+  max_steps: 1000
+visualization:
+  enabled: false
+output:
+  directory: results/twigl-critical
+  metrics: metrics.json

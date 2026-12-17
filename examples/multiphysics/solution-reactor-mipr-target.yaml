@@ -1,0 +1,467 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- neutronics
+- navier
+- thermal
+meshes:
+- name: solution_core
+  nx: 35
+  ny: 48
+  lx: 70.0
+  ly: 96.0
+  refinement_steps: 0
+  parallel: true
+fields:
+- name: flux_fast
+  mesh: solution_core
+  family: H1
+  order: 1
+  components: 1
+  initial_value: 0.0
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+- name: flux_thermal
+  mesh: solution_core
+  family: H1
+  order: 1
+  components: 1
+  initial_value: 0.0
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+- name: velocity
+  mesh: solution_core
+  family: H1
+  order: 2
+  components: 2
+  initial_value: 0.0
+- name: pressure
+  mesh: solution_core
+  family: H1
+  order: 2
+  components: 1
+  initial_value: 0.0
+- name: temperature
+  mesh: solution_core
+  family: H1
+  order: 2
+  components: 1
+  initial_value: 300.0
+  quantity: temperature
+  unit: K
+- name: advecting_velocity
+  mesh: solution_core
+  family: H1
+  order: 2
+  components: 2
+  initial_value: 0.0
+systems:
+- name: Neutronics
+  type: composed
+  equation:
+    fields:
+    - flux_fast
+    - flux_thermal
+    kernels:
+    - name: diffusion
+      type: neutronics.two_group.diffusion
+      fields:
+      - flux_fast
+      - flux_thermal
+      parameters: &id001
+        absorption:
+        - 0.001
+        - 0.008
+        diffusion:
+        - 1.4
+        - 0.2
+        downscatter: 0.15
+        neutron_speed:
+        - 1000000000
+        - 220000
+        nu_fission:
+        - 0.0001
+        - 0.005
+        reference_temperature: 300
+        require_subcritical: true
+        temperature: 300
+        temperature_coefficients:
+        - -0.0001
+        - -0.00015
+        - 0.0002
+        - 0.00025
+        - 0.0001
+        - -0.0003
+        - -0.0003
+      bindings:
+        temperature:
+          coupling: Thermal
+          source: temperature
+          unit: K
+          time_level: snapshot
+    - name: absorption
+      type: neutronics.two_group.absorption
+      fields:
+      - flux_fast
+      - flux_thermal
+      parameters: *id001
+      bindings:
+        temperature:
+          coupling: Thermal
+          source: temperature
+          unit: K
+          time_level: snapshot
+    - name: removal
+      type: neutronics.two_group.removal
+      fields:
+      - flux_fast
+      - flux_thermal
+      parameters: *id001
+      bindings:
+        temperature:
+          coupling: Thermal
+          source: temperature
+          unit: K
+          time_level: snapshot
+    - name: downscatter
+      type: neutronics.two_group.downscatter
+      fields:
+      - flux_fast
+      - flux_thermal
+      parameters: *id001
+      bindings:
+        temperature:
+          coupling: Thermal
+          source: temperature
+          unit: K
+          time_level: snapshot
+    - name: production
+      type: neutronics.two_group.fission
+      fields:
+      - flux_fast
+      - flux_thermal
+      scale: -1
+      parameters: *id001
+      bindings:
+        temperature:
+          coupling: Thermal
+          source: temperature
+          unit: K
+          time_level: snapshot
+    - name: source
+      type: source_family
+      fields:
+      - flux_fast
+      - flux_thermal
+      parameters:
+        values:
+        - 1000000000000
+        - 0
+    observables:
+    - name: material
+      type: neutronics.two_group.material_diagnostics
+      fields:
+      - flux_fast
+      - flux_thermal
+      parameters: *id001
+      bindings:
+        temperature:
+          coupling: Thermal
+          source: temperature
+          unit: K
+          time_level: snapshot
+    - name: fast_flux_integral
+      type: integral
+      test_field: flux_fast
+    - name: fast_flux_mean
+      type: mean
+      test_field: flux_fast
+    - name: thermal_flux_integral
+      type: integral
+      test_field: flux_thermal
+    - name: thermal_flux_mean
+      type: mean
+      test_field: flux_thermal
+    - name: flux_layout
+      type: field_layout
+      test_field: flux_fast
+    boundary_conditions:
+    - name: boundary_0
+      type: reflective
+      attributes:
+      - 4
+      value: 0
+    - name: boundary_1
+      type: albedo
+      attributes:
+      - 2
+      value: 0.2
+    - name: boundary_2
+      type: vacuum
+      attributes:
+      - 1
+      - 3
+      value: 0
+  assembly: auto
+  solver:
+    type: gmres
+    preconditioner: block_diagonal
+    relative_tolerance: 1.0e-09
+    max_iterations: 500
+- name: Flow
+  type: navier
+  equation:
+    fields:
+    - velocity
+    - pressure
+    kernels: []
+    boundary_conditions:
+    - name: velocity_dirichlet_0
+      type: velocity_dirichlet
+      attributes:
+      - 1
+      - 2
+      - 3
+      value: 0
+      parameters:
+        attributes:
+        - 1
+        - 2
+        - 3
+        exterior_value: 0
+        vector_value:
+        - 0
+        - 0
+  solver:
+    type: navier_split
+    preconditioner: pressure_amg
+    relative_tolerance: 1.0e-08
+    max_iterations: 300
+  execution:
+    bdf_order: 2
+  parameters:
+    viscosity: 0.0093
+    partial_assembly: true
+    max_cfl: 0.8
+    heat_source_system: Thermal
+    coupling_strength: 0.2943
+    buoyancy_reference_temperature: 300.0
+- name: Thermal
+  type: transient_composed
+  equation:
+    fields:
+    - temperature
+    kernels:
+    - name: accumulation
+      type: thermal.energy.storage
+      fields:
+      - temperature
+      parameters:
+        capacity_coefficient: solution_rho_cp
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: diffusion
+      type: thermal.energy.diffusion
+      fields:
+      - temperature
+      parameters:
+        diffusivity_coefficient: solution_conductivity
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: advection
+      type: thermal.energy.advection
+      fields:
+      - temperature
+      parameters:
+        velocity_source_system: Flow
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: source
+      type: thermal.energy.source
+      fields:
+      - temperature
+      parameters:
+        source_coefficient: fission_heat
+        source_expression: ''
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: stabilization
+      type: thermal.energy.stabilization
+      fields:
+      - temperature
+      parameters:
+        stabilization: supg
+        supg_scale: 1
+        velocity_source_system: Flow
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    observables:
+    - name: energy
+      type: thermal.energy.integral
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: material
+      type: thermal.energy.material_diagnostics
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: temperature
+      type: bounds
+      test_field: temperature
+      parameters:
+        execute_on: after_step
+        initial: true
+    - name: balance
+      type: equation_balance
+      test_field: temperature
+    - name: transport
+      type: transport_numbers
+      test_field: temperature
+      parameters:
+        velocity: []
+        velocity_source_system: Flow
+        diffusivity: 1
+        threshold: 1
+        policy: warn
+        stabilized: true
+    boundary_conditions:
+    - name: boundary_0
+      type: convective
+      attributes:
+      - 1
+      - 3
+      h: 0.0005
+      exterior_value: 300
+    - name: boundary_1
+      type: convective
+      attributes:
+      - 2
+      h: 0.005
+      exterior_value: 300
+  assembly: auto
+  solver:
+    type: gmres
+    preconditioner: auto
+    relative_tolerance: 1.0e-08
+    max_iterations: 500
+  execution:
+    bdf_order: 1
+coefficients:
+- name: solution_rho_cp
+  type: value
+  value: 4.48
+- name: solution_conductivity
+  type: value
+  value: 0.006
+- name: fission_heat
+  type: coupled_expression
+  expression: energy*exp(beta_f*(temperature-reference_temperature))*(sigma_f1*flux_fast
+    + sigma_f2*flux_thermal)
+  dependencies:
+    flux_fast:
+      system: Neutronics
+      field: flux_fast
+      purpose: coefficient:fission_heat:flux_fast
+      time_level: snapshot
+    flux_thermal:
+      system: Neutronics
+      field: flux_thermal
+      purpose: coefficient:fission_heat:flux_thermal
+      time_level: snapshot
+    temperature:
+      system: Thermal
+      field: temperature
+      purpose: coefficient:fission_heat:temperature
+      time_level: snapshot
+  parameters:
+    energy: 3.204e-11
+    sigma_f1: 4.115e-05
+    sigma_f2: 0.0020515
+    beta_f: -0.0003
+    reference_temperature: 300.0
+coupling:
+  scheme: picard
+  max_iterations: 60
+  relative_tolerance: 1.0e-06
+  relaxation: 0.8
+  mesh_relation: same_topology
+  transfers:
+  - source: Thermal
+    source_field: temperature
+    target: Neutronics
+    target_field: flux_fast
+    purpose: temperature
+    frequency: per_iteration
+    method: same_topology
+  - source: Thermal
+    source_field: temperature
+    target: Flow
+    target_field: pressure
+    purpose: buoyancy_temperature
+    frequency: per_iteration
+    method: same_topology
+  - source: Flow
+    source_field: velocity
+    target: Thermal
+    target_field: advecting_velocity
+    purpose: advection_velocity
+    frequency: per_iteration
+    method: same_topology
+  - source: Neutronics
+    source_field: flux_fast
+    target: Thermal
+    target_field: temperature
+    purpose: coefficient:fission_heat:flux_fast
+    frequency: per_iteration
+    method: same_topology
+  - source: Neutronics
+    source_field: flux_thermal
+    target: Thermal
+    target_field: temperature
+    purpose: coefficient:fission_heat:flux_thermal
+    frequency: per_iteration
+    method: same_topology
+  - source: Thermal
+    source_field: temperature
+    target: Thermal
+    target_field: temperature
+    purpose: coefficient:fission_heat:temperature
+    frequency: per_iteration
+    method: same_topology
+time:
+  initial: 0.0
+  final: 20.0
+  dt: 0.01
+  max_steps: 2001
+output:
+  directory: results/solution-reactor-mipr-target
+  metrics: metrics.json
+visualization:
+  enabled: false
+solve:
+  mode: transient

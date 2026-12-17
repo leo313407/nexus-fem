@@ -1,0 +1,82 @@
+case_version: 3
+modules:
+- my_physics
+meshes:
+- name: mesh
+  nx: 3
+  ny: 3
+fields:
+- name: Ts
+  mesh: mesh
+  family: H1
+  order: 1
+  quantity: temperature
+  unit: K
+  initial_value: 400
+- name: Tf
+  mesh: mesh
+  family: H1
+  order: 1
+  quantity: temperature
+  unit: K
+  initial_value: 300
+systems:
+- name: energy
+  type: transient_composed
+  equation:
+    fields:
+    - Ts
+    - Tf
+    kernels:
+    - name: solid_storage
+      type: mass
+      test_field: Ts
+      trial_field: Ts
+      coefficient: 2
+      time_derivative: true
+    - name: fluid_storage
+      type: mass
+      test_field: Tf
+      trial_field: Tf
+      coefficient: 3
+      time_derivative: true
+    - name: exchange
+      type: external.energy_exchange
+      parameters:
+        h0: 2
+        reference_celsius: 26.85
+        slope: 0.001
+      bindings:
+        fluid:
+          field: Tf
+          unit: K
+          time_level: current
+        solid:
+          field: Ts
+          unit: K
+          time_level: current
+    observables:
+    - name: solid_mean
+      type: mean
+      test_field: Ts
+    - name: fluid_mean
+      type: mean
+      test_field: Tf
+    boundary_conditions: []
+  solver:
+    type: gmres
+    preconditioner: jacobi
+    relative_tolerance: 1.0e-12
+    absolute_tolerance: 1.0e-13
+  execution:
+    check_tangent: true
+    bdf_order: 1
+solve:
+  mode: transient
+time:
+  initial: 0
+  final: 0.3
+  dt: 0.1
+  max_steps: 3
+visualization:
+  enabled: false

@@ -1,0 +1,71 @@
+case_version: 3
+runtime:
+  device: cuda
+visualization:
+  enabled: false
+  host: localhost
+  port: 19916
+modules:
+- diffusion
+- neutronics
+meshes:
+- name: neut_mesh
+  nx: 40
+  ny: 40
+  lx: 100.0
+  ly: 100.0
+  refinement_steps: 1
+fields:
+- name: flux
+  mesh: neut_mesh
+  family: H1
+  order: 1
+  components: 1
+  initial_value: 1000.0
+systems:
+- name: Neutron
+  type: composed
+  equation:
+    fields:
+    - flux
+    kernels:
+    - type: diffusion
+      coefficient: 0.9
+      name: diffusion_0
+      test_field: flux
+      trial_field: flux
+    - type: mass
+      coefficient: 0.03
+      name: mass_1
+      test_field: flux
+      trial_field: flux
+    - type: mass
+      coefficient: -0.024
+      name: mass_2
+      test_field: flux
+      trial_field: flux
+    - type: source
+      coefficient: 100.0
+      name: source_3
+      test_field: flux
+    boundary_conditions:
+    - type: convective
+      h: 0.25
+      exterior_value: 0.0
+      name: boundary_0
+      field: flux
+  assembly: auto
+  solver:
+    type: cg
+    preconditioner: auto
+    relative_tolerance: 1.0e-10
+    max_iterations: 1000
+coupling:
+  max_iterations: 5
+  relative_tolerance: 1.0e-06
+  mesh_relation: same_topology
+output:
+  directory: results/neutron
+  metrics: metrics.json
+solve:
+  mode: steady

@@ -1,0 +1,202 @@
+case_version: 3
+modules:
+- tutorial
+runtime:
+  device: cpu
+solve:
+  mode: transient
+meshes:
+- name: mesh
+  nx: 4
+  ny: 4
+fields:
+- name: Ts
+  mesh: mesh
+  family: H1
+  order: 1
+  quantity: temperature
+  unit: K
+  initial_value: 3.0
+- name: Tf
+  mesh: mesh
+  family: H1
+  order: 1
+  quantity: temperature
+  unit: K
+  initial_value: 1.0
+- name: p
+  mesh: mesh
+  family: H1
+  order: 1
+  quantity: pressure
+  unit: Pa
+  initial_value: 3.0
+materials:
+- id: external
+  name: external
+  model: analytic
+  properties:
+    thermal_conductivity:
+      provider: Conductivity
+      unit: W/(m K)
+      execution: device_native
+      parameters: {}
+material_maps:
+- name: properties
+  mesh: mesh
+  assignments:
+  - material: external
+    attributes:
+    - 1
+systems:
+- name: exchange
+  type: composed
+  equation:
+    fields:
+    - Ts
+    - Tf
+    - p
+    kernels:
+    - name: Ts_storage
+      type: mass
+      test_field: Ts
+      trial_field: Ts
+      time_derivative: true
+    - name: Ts_diffusion
+      type: NonlinearFlux
+      test_field: Ts
+      bindings:
+        temperature:
+          field: Ts
+          unit: K
+          time_level: current
+      material_state:
+        pressure:
+          field: p
+          unit: Pa
+          time_level: current
+        temperature:
+          field: Ts
+          unit: K
+          time_level: current
+    - name: Ts_exchange
+      type: Exchange
+      test_field: Ts
+      bindings:
+        other:
+          field: Tf
+          unit: K
+          time_level: current
+        temperature:
+          field: Ts
+          unit: K
+          time_level: current
+    - name: Tf_storage
+      type: mass
+      test_field: Tf
+      trial_field: Tf
+      time_derivative: true
+    - name: Tf_diffusion
+      type: NonlinearFlux
+      test_field: Tf
+      bindings:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+      material_state:
+        pressure:
+          field: p
+          unit: Pa
+          time_level: current
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+    - name: Tf_exchange
+      type: Exchange
+      test_field: Tf
+      bindings:
+        other:
+          field: Ts
+          unit: K
+          time_level: current
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+    - name: pressure
+      type: mass
+      test_field: p
+      trial_field: p
+    - name: pressure_source
+      type: source
+      test_field: p
+      coefficient: 3
+    observables:
+    - name: Ts_total
+      type: scalar_total
+      test_field: Ts
+    - name: Ts_bounds
+      type: bounds
+      test_field: Ts
+      parameters:
+        execute_on: accepted
+    - name: Ts_error
+      type: l2_error
+      test_field: Ts
+      parameters:
+        execute_on: after_step
+        expression: 2+pow(1.02,-t/0.01)
+        initial: true
+    - name: Ts_before
+      type: mean
+      test_field: Ts
+      parameters:
+        every: 2
+        execute_on: before_step
+        initial: true
+    - name: Tf_total
+      type: scalar_total
+      test_field: Tf
+    - name: Tf_bounds
+      type: bounds
+      test_field: Tf
+      parameters:
+        execute_on: accepted
+    - name: Tf_error
+      type: l2_error
+      test_field: Tf
+      parameters:
+        execute_on: after_step
+        expression: 2-pow(1.02,-t/0.01)
+        initial: true
+    - name: Tf_before
+      type: mean
+      test_field: Tf
+      parameters:
+        every: 2
+        execute_on: before_step
+        initial: true
+    - name: history
+      type: history
+      parameters:
+        columns: Ts_total:solid,Tf_total:fluid,Ts_error:solid_error,Tf_error:fluid_error
+        filename: exchange.csv
+    boundary_conditions: []
+  material_map: properties
+  solver:
+    type: gmres
+    preconditioner: block_diagonal
+    relative_tolerance: 1.0e-11
+    max_iterations: 300
+  execution:
+    check_tangent: true
+    bdf_order: 1
+visualization:
+  enabled: false
+time:
+  initial: 0.0
+  final: 0.1
+  dt: 0.01
+  max_steps: 20

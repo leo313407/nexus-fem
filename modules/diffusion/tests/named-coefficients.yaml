@@ -1,0 +1,69 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- diffusion
+meshes:
+- name: mesh
+  nx: 8
+  ny: 8
+  lx: 1.0
+  ly: 1.0
+fields:
+- name: solution
+  mesh: mesh
+  family: H1
+  order: 1
+  components: 1
+coefficients:
+- name: shared_spatial
+  type: expression
+  expression: base + ax*x + ay*sin(pi*y)^2
+  value: 999.0
+  parameters:
+    base: 1.0
+    ax: 0.25
+    ay: 0.125
+- name: forcing
+  type: value
+  value: 1.0
+systems:
+- name: NamedCoefficient
+  type: composed
+  equation:
+    fields:
+    - solution
+    kernels:
+    - type: diffusion
+      coefficient: shared_spatial
+      name: diffusion_0
+      test_field: solution
+      trial_field: solution
+    - type: mass
+      coefficient: 0.1
+      name: mass_1
+      test_field: solution
+      trial_field: solution
+    - type: source
+      coefficient: forcing
+      name: source_2
+      test_field: solution
+    boundary_conditions:
+    - type: dirichlet
+      value: shared_spatial
+      name: boundary_0
+      field: solution
+  assembly: auto
+  solver:
+    type: cg
+    preconditioner: auto
+    relative_tolerance: 1.0e-10
+    max_iterations: 500
+coupling:
+  max_iterations: 3
+  relative_tolerance: 1.0e-10
+output:
+  directory: results/named-coefficients
+  metrics: metrics.json
+solve:
+  mode: steady

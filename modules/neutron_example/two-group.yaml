@@ -1,0 +1,124 @@
+case_version: 3
+modules:
+- neutron_example
+meshes:
+- name: mesh
+  nx: 4
+  ny: 4
+  parallel: true
+fields:
+- name: T
+  mesh: mesh
+  family: H1
+  order: 1
+  initial_value: 300.0
+  quantity: temperature
+  unit: K
+- name: fast
+  mesh: mesh
+  family: H1
+  order: 1
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+  initial_value: 1.0
+- name: thermal
+  mesh: mesh
+  family: H1
+  order: 1
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+  initial_value: 1.0
+materials:
+- name: medium
+  model: analytic
+  phase: solid
+  properties:
+    macroscopic_cross_section:
+      provider: CrossSection
+      unit: 1/m
+      parameters:
+        base:
+          value: 2.0
+          unit: 1/m
+        slope:
+          value: 0.01
+          unit: 1/K
+        reference:
+          value: 300.0
+          unit: K
+material_maps:
+- name: map
+  mesh: mesh
+  assignments:
+  - material: medium
+    attributes:
+    - 1
+systems:
+- name: balance
+  type: composed
+  equation:
+    fields:
+    - T
+    - fast
+    - thermal
+    kernels:
+    - name: temperature
+      type: mass
+      test_field: T
+      trial_field: T
+    - name: temperature_source
+      type: source
+      test_field: T
+      coefficient: 330
+    - name: fast_absorption
+      type: Absorption
+      test_field: fast
+      bindings:
+        flux:
+          field: fast
+          unit: 1/(m2 s)
+          time_level: current
+    - name: fast_source
+      type: source
+      test_field: fast
+      coefficient: 2
+    - name: thermal_absorption
+      type: Absorption
+      test_field: thermal
+      bindings:
+        flux:
+          field: thermal
+          unit: 1/(m2 s)
+          time_level: current
+    - name: thermal_source
+      type: source
+      test_field: thermal
+      coefficient: 2
+    observables:
+    - name: T_mean
+      type: mean
+      test_field: T
+    - name: fast_mean
+      type: mean
+      test_field: fast
+    - name: thermal_mean
+      type: mean
+      test_field: thermal
+    boundary_conditions: []
+  material_state:
+    temperature:
+      field: T
+      unit: K
+      time_level: current
+  material_map: map
+  solver:
+    type: gmres
+    preconditioner: none
+    relative_tolerance: 1.0e-12
+    max_iterations: 100
+  execution:
+    check_tangent: true
+visualization:
+  enabled: false
+solve:
+  mode: steady

@@ -1,0 +1,158 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- thermal
+meshes:
+- name: thermal_mesh
+  nx: 4
+  ny: 5
+  lx: 2.0
+  ly: 1.0
+  parallel: true
+fields:
+- name: temperature
+  mesh: thermal_mesh
+  family: H1
+  order: 2
+  components: 1
+  initial_value: 300.0
+  quantity: temperature
+  unit: K
+coefficients:
+- name: strong_film_coefficient
+  type: value
+  value: 5.0
+systems:
+- name: heat
+  type: transient_composed
+  equation:
+    fields:
+    - temperature
+    kernels:
+    - name: accumulation
+      type: thermal.energy.storage
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: diffusion
+      type: thermal.energy.diffusion
+      fields:
+      - temperature
+      parameters:
+        diffusivity: 0.1
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: advection
+      type: thermal.energy.advection
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: source
+      type: thermal.energy.source
+      fields:
+      - temperature
+      parameters:
+        source_expression: ''
+        source_value: 0
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: stabilization
+      type: thermal.energy.stabilization
+      fields:
+      - temperature
+      parameters:
+        diffusivity: 0.1
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    observables:
+    - name: energy
+      type: thermal.energy.integral
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: material
+      type: thermal.energy.material_diagnostics
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: temperature
+      type: bounds
+      test_field: temperature
+      parameters:
+        execute_on: after_step
+        initial: true
+    - name: balance
+      type: equation_balance
+      test_field: temperature
+    - name: transport
+      type: transport_numbers
+      test_field: temperature
+      parameters:
+        velocity: []
+        velocity_source_system: ''
+        diffusivity: 0.1
+        threshold: 1
+        policy: warn
+        stabilized: false
+    boundary_conditions:
+    - name: boundary_0
+      type: convective
+      attributes:
+      - 1
+      - 3
+      - 4
+      h: 0.5
+      exterior_value: 300
+    - name: boundary_1
+      type: convective
+      attributes:
+      - 2
+      h: strong_film_coefficient
+      exterior_value: 300
+  assembly: full
+  solver:
+    type: cg
+    preconditioner: auto
+    relative_tolerance: 1.0e-12
+    absolute_tolerance: 1.0e-14
+    max_iterations: 300
+  execution:
+    bdf_order: 1
+time:
+  initial: 0.0
+  final: 0.3
+  dt: 0.1
+  max_steps: 3
+output:
+  directory: results/thermal-robin-equilibrium
+  metrics: metrics.json
+visualization:
+  enabled: false
+solve:
+  mode: transient

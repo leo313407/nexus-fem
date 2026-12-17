@@ -1,0 +1,65 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- diffusion
+meshes:
+- name: mesh
+  nx: 8
+  ny: 8
+  lx: 1.0
+  ly: 1.0
+fields:
+- name: field
+  mesh: mesh
+  family: H1
+  order: 1
+systems:
+- name: BoundaryTest
+  type: composed
+  equation:
+    fields:
+    - field
+    kernels:
+    - type: diffusion
+      coefficient: 1.0
+      name: diffusion_0
+      test_field: field
+      trial_field: field
+    - type: mass
+      coefficient: 1.0
+      name: mass_1
+      test_field: field
+      trial_field: field
+    - type: source
+      coefficient: 1.0
+      name: source_2
+      test_field: field
+    boundary_conditions:
+    - type: dirichlet
+      value: 0.0
+      attributes:
+      - 1
+      name: boundary_0
+      field: field
+    - type: neumann
+      value: 0.25
+      attributes:
+      - 2
+      name: boundary_1
+      field: field
+    - type: convective
+      h: 0.5
+      exterior_value: 2.0
+      attributes:
+      - 3
+      name: boundary_2
+      field: field
+  solver:
+    relative_tolerance: 1.0e-12
+    max_iterations: 500
+coupling:
+  max_iterations: 3
+  relative_tolerance: 1.0e-12
+solve:
+  mode: steady

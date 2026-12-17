@@ -1,0 +1,219 @@
+case_version: 3
+runtime:
+  device: cuda
+modules:
+- thermal
+meshes:
+- name: cell
+  file: ../geometry/single_cell_d10_pitch15_quad.msh
+  parallel: true
+fields:
+- name: temperature
+  mesh: cell
+  family: H1
+  order: 1
+  initial_value: 250.0
+  quantity: temperature
+  unit: K
+materials:
+- id: hot-rod
+  name: hot-rod
+  model: TemporaryHotRod
+  phase: solid
+  properties:
+    mass_density:
+      provider: material_library.staged_constant
+      unit: kg/m3
+      execution: host_staged
+      value: 10410.0
+    specific_heat_capacity:
+      provider: heat_transfer.temporary_specific_heat_capacity
+      unit: J/(kg K)
+      execution: host_staged
+      staging: accepted_step
+      parameters:
+        formula:
+          value: 1
+          unit: 1
+    thermal_conductivity:
+      provider: heat_transfer.temporary_thermal_conductivity
+      unit: W/(m K)
+      execution: host_staged
+      staging: accepted_step
+      parameters:
+        formula:
+          value: 1
+          unit: 1
+    thermal_source:
+      provider: heat_transfer.temporary_thermal_source
+      unit: W/m2
+      execution: host_staged
+      staging: accepted_step
+      parameters:
+        formula:
+          value: 1
+          unit: 1
+- id: cold-base
+  name: cold-base
+  model: TemporaryColdBase
+  phase: solid
+  properties:
+    mass_density:
+      provider: material_library.staged_constant
+      unit: kg/m3
+      execution: host_staged
+      value: 900.0
+    specific_heat_capacity:
+      provider: material_library.staged_constant
+      unit: J/(kg K)
+      execution: host_staged
+      value: 5000.0
+    thermal_conductivity:
+      provider: material_library.staged_constant
+      unit: W/(m K)
+      execution: host_staged
+      value: 0.6
+    thermal_source:
+      provider: heat_transfer.temporary_thermal_source
+      unit: W/m2
+      execution: host_staged
+      staging: accepted_step
+      parameters:
+        formula:
+          value: 4
+          unit: 1
+material_maps:
+- name: cell_materials
+  mesh: cell
+  assignments:
+  - material: hot-rod
+    attributes:
+    - 1
+  - material: cold-base
+    attributes:
+    - 2
+systems:
+- name: heat
+  type: transient_composed
+  equation:
+    fields:
+    - temperature
+    kernels:
+    - name: accumulation
+      type: thermal.energy.storage
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: diffusion
+      type: thermal.energy.diffusion
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: advection
+      type: thermal.energy.advection
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: source
+      type: thermal.energy.source
+      fields:
+      - temperature
+      parameters:
+        source_expression: ''
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: stabilization
+      type: thermal.energy.stabilization
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    observables:
+    - name: energy
+      type: thermal.energy.integral
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: material
+      type: thermal.energy.material_diagnostics
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: temperature
+      type: bounds
+      test_field: temperature
+      parameters:
+        execute_on: after_step
+        initial: true
+    - name: balance
+      type: equation_balance
+      test_field: temperature
+    - name: transport
+      type: transport_numbers
+      test_field: temperature
+      parameters:
+        velocity: []
+        velocity_source_system: ''
+        diffusivity: 1
+        threshold: 1
+        policy: warn
+        stabilized: false
+    boundary_conditions: []
+  material_state:
+    temperature_celsius:
+      field: temperature
+      unit: C
+      time_level: accepted
+  material_map: cell_materials
+  assembly: partial
+  solver:
+    type: cg
+    preconditioner: auto
+    relative_tolerance: 1.0e-10
+    absolute_tolerance: 1.0e-10
+    max_iterations: 500
+  execution:
+    bdf_order: 1
+time:
+  initial: 0.0
+  final: 10000.0
+  dt: 10.0
+  max_steps: 1000
+  output_interval: 50
+output:
+  directory: results/temporary-single-cell-cuda-pa-host-staged-all
+  metrics: metrics.json
+  file_visualization:
+    enabled: true
+    format: vtk
+    interval: 50
+    high_order: false
+    levels_of_detail: 1
+solve:
+  mode: transient

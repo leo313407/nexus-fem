@@ -1,0 +1,35 @@
+foreach(required MPIEXEC MPIEXEC_NUMPROC_FLAG NEXUS CASE OUTPUT)
+    if(NOT DEFINED ${required})
+        message(FATAL_ERROR "${required} is required")
+    endif()
+endforeach()
+
+file(REMOVE_RECURSE "${OUTPUT}")
+execute_process(
+    COMMAND "${MPIEXEC}" "${MPIEXEC_NUMPROC_FLAG}" 2 "${NEXUS}" "${CASE}"
+            --no-vis --output "${OUTPUT}"
+    RESULT_VARIABLE result OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr)
+if(NOT result EQUAL 0)
+    message(FATAL_ERROR "VTK MPI output case failed (${result})\n${stdout}\n${stderr}")
+endif()
+
+set(pvtu_initial "${OUTPUT}/thermal_mesh/Cycle000000/data.pvtu")
+set(pvtu "${OUTPUT}/thermal_mesh/Cycle000001/data.pvtu")
+set(vtu_initial0 "${OUTPUT}/thermal_mesh/Cycle000000/proc000000.vtu")
+set(vtu_initial1 "${OUTPUT}/thermal_mesh/Cycle000000/proc000001.vtu")
+set(vtu0 "${OUTPUT}/thermal_mesh/Cycle000001/proc000000.vtu")
+set(vtu1 "${OUTPUT}/thermal_mesh/Cycle000001/proc000001.vtu")
+foreach(path IN ITEMS "${pvtu_initial}" "${pvtu}" "${vtu_initial0}" "${vtu_initial1}" "${vtu0}" "${vtu1}")
+    if(NOT EXISTS "${path}")
+        message(FATAL_ERROR "Missing parallel VTK output: ${path}")
+    endif()
+endforeach()
+
+file(READ "${pvtu}" pvtu_text)
+foreach(rank IN ITEMS "proc000000.vtu" "proc000001.vtu")
+    string(FIND "${pvtu_text}" "${rank}" position)
+    if(position EQUAL -1)
+        message(FATAL_ERROR "PVTU does not reference ${rank}: ${pvtu}")
+    endif()
+endforeach()
+message(STATUS "VTK MPI output accepted: ${pvtu}")

@@ -1,0 +1,55 @@
+case_version: 3
+modules:
+- qualification
+meshes:
+- name: mesh
+  nx: 4
+  ny: 4
+  parallel: true
+fields:
+- name: T
+  mesh: mesh
+  family: H1
+  order: 1
+  quantity: temperature
+  unit: K
+  initial_value: 300
+materials:
+- id: solid
+  name: solid
+  model: analytic
+  properties:
+    thermal_conductivity:
+      provider: TestConductivity
+      unit: W/(m K)
+      execution: device_native
+material_maps:
+- name: properties
+  mesh: mesh
+  assignments:
+  - material: solid
+    attributes:
+    - 1
+systems:
+- name: equation
+  type: transient_composed
+  equation:
+    fields:
+    - T
+    kernels: []
+    boundary_conditions: []
+  material_state:
+    temperature:
+      field: T
+      unit: K
+      time_level: accepted
+  material_map: properties
+  execution:
+    bdf_order: 2
+time:
+  initial: 0
+  final: 0.1
+  dt: 0.1
+  max_steps: 1
+solve:
+  mode: transient

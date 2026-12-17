@@ -1,0 +1,13 @@
+mesh,strategy_backend,pc,wall_s,solve_s,wall_cv_pct,outer_newt_coup,linear_iters,rel_wall_speedup,rel_solve_speedup
+100x100,"Partitioned Picard ($\omega=1.0$), CPU",ILU(1)+RCM,323.020,322.118,0.33%,3429 / 1126,34688,1.00x,1.00x
+100x100,"Partitioned Picard ($\omega=1.0$), CUDA",ILU(0),205.760,204.643,2.24%,3429 / 1126,41925,1.57x,1.57x
+100x100,"Partitioned Anderson ($m=8$), CPU",ILU(1)+RCM,19.230,18.451,0.77%,187 / 56,2004,16.80x,17.46x
+100x100,"Partitioned Anderson ($m=8$), CUDA",ILU(0),13.110,11.996,2.45%,187 / 56,2501,24.64x,26.85x
+100x100,"Monolithic Newton, CPU",ILU(0),10.150,9.414,0.40%,5 / 0,577,31.82x,34.22x
+100x100,"Monolithic Newton, CPU",ILU(1)+RCM,5.825,4.955,1.63%,5 / 0,358,55.45x,65.01x
+100x100,"Monolithic Newton, CUDA",ILU(0),4.790,3.747,2.07%,5 / 0,577,67.44x,85.96x
+200x200,"Partitioned Anderson ($m=8$), CPU",ILU(1)+RCM,88.580,87.063,0.41%,183 / 55,2923,1.00x,1.00x
+200x200,"Monolithic Newton, CPU",ILU(0),95.650,94.166,0.35%,5 / 0,1124,0.93x,0.92x
+200x200,"Monolithic Newton, CPU",ILU(1)+RCM,68.070,66.599,0.23%,5 / 0,818,1.30x,1.31x
+200x200,"Partitioned Anderson ($m=8$), CUDA",ILU(0),35.160,33.678,1.06%,183 / 55,3956,2.52x,2.59x
+200x200,"Monolithic Newton, CUDA",ILU(0),15.715,14.237,1.97%,5 / 0,1124,5.64x,6.12x

@@ -1,0 +1,65 @@
+case_version: 3
+modules:
+- tutorial
+meshes:
+- name: mesh
+  nx: 8
+  ny: 8
+  parallel: true
+fields:
+- name: T
+  mesh: mesh
+  family: H1
+  order: 2
+  quantity: temperature
+  unit: K
+  initial_function: reference
+coefficients:
+- name: reference
+  type: LinearTemperature
+  parameters:
+    offset: 2.0
+    slope: 1.0
+    rate: 0.0
+systems:
+- name: heat
+  type: composed
+  equation:
+    fields:
+    - T
+    kernels:
+    - name: conduction
+      type: diffusion
+      test_field: T
+      trial_field: T
+      coefficient: 2
+    observables:
+    - name: error
+      type: l2_error
+      test_field: T
+      coefficient: reference
+    - name: energy
+      type: integral
+      test_field: T
+      coefficient: 1
+    boundary_conditions:
+    - name: left
+      type: WallTemperature
+      field: T
+      attributes:
+      - 4
+      value: 0
+    - name: right
+      type: WallFlux
+      field: T
+      attributes:
+      - 2
+      value: 0
+  solver:
+    type: cg
+    relative_tolerance: 1.0e-11
+    max_iterations: 300
+visualization:
+  enabled: false
+solve:
+  mode: steady

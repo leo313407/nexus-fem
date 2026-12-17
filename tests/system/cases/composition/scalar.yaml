@@ -1,0 +1,64 @@
+case_version: 3
+modules:
+- diffusion
+meshes:
+- name: mesh
+  nx: 3
+  ny: 3
+  parallel: true
+fields:
+- name: u
+  mesh: mesh
+  family: H1
+  order: 1
+systems:
+- name: equation
+  type: composed
+  equation:
+    fields:
+    - u
+    kernels:
+    - name: diffusion
+      type: diffusion
+      test_field: u
+      trial_field: u
+      coefficient: 1
+    - name: reaction
+      type: mass
+      test_field: u
+      trial_field: u
+      coefficient: 1
+    - name: forcing
+      type: source
+      test_field: u
+      coefficient: 1
+    observables:
+    - name: error
+      type: l2_error
+      test_field: u
+      parameters:
+        expression: '1'
+    - name: total
+      type: integral
+      test_field: u
+      coefficient: 1
+    - name: range
+      type: bounds
+      test_field: u
+    boundary_conditions:
+    - name: fixed
+      type: dirichlet
+      field: u
+      value: 1
+  solver:
+    type: cg
+    preconditioner: jacobi
+    relative_tolerance: 1.0e-12
+    max_iterations: 300
+visualization:
+  enabled: false
+output:
+  directory: results/composition-scalar
+  metrics: metrics.json
+solve:
+  mode: steady

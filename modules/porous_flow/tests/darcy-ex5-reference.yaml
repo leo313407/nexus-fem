@@ -1,0 +1,104 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- darcy
+meshes:
+- name: mesh
+  file: ../../../deps/mfem-4.9/data/fichera-amr.mesh
+  refinement_steps: 1
+fields:
+- name: velocity
+  mesh: mesh
+  family: RT
+  order: 1
+- name: pressure
+  mesh: mesh
+  family: L2
+  order: 1
+coefficients:
+- name: darcy_exact
+  type: darcy_exact
+systems:
+- name: DarcyEx5Reference
+  type: composed
+  equation:
+    fields:
+    - velocity
+    - pressure
+    kernels:
+    - name: resistance
+      type: vector_mass
+      test_field: velocity
+      trial_field: velocity
+      coefficient: 1
+    - name: divergence
+      type: divergence
+      test_field: pressure
+      trial_field: velocity
+      scale: -1
+    - name: gradient
+      type: divergence
+      test_field: pressure
+      trial_field: velocity
+      scale: -1
+      transpose: true
+    - name: force
+      type: vector_source
+      test_field: velocity
+      parameters:
+        expression_x: (1+-1)*(-exp(x)*sin(y)*cos(z))
+        expression_y: (1+-1)*(-exp(x)*cos(y)*cos(z))
+        expression_z: (1+-1)*(exp(x)*sin(y)*sin(z))
+    - name: source
+      type: source
+      test_field: pressure
+      parameters:
+        expression: 'dimension==3 ? -1*(exp(x)*sin(y)*cos(z)) : 0'
+    observables:
+    - name: velocity_relative_l2_error
+      type: vector_l2_error
+      test_field: velocity
+      parameters:
+        expression_x: -exp(x)*sin(y)*cos(z)
+        expression_y: -exp(x)*cos(y)*cos(z)
+        expression_z: exp(x)*sin(y)*sin(z)
+        integration_order: -2
+        relative: true
+    - name: pressure_relative_l2_error
+      type: l2_error
+      test_field: pressure
+      parameters:
+        expression: exp(x)*sin(y)*cos(z)
+        integration_order: -2
+        relative: true
+    - name: velocity_layout
+      type: field_layout
+      test_field: velocity
+    - name: pressure_layout
+      type: field_layout
+      test_field: pressure
+    boundary_conditions:
+    - name: boundary_0
+      type: normal_source
+      field: velocity
+      value: 0
+      parameters:
+        expression: -1*(exp(x)*sin(y)*cos(z))
+        host_projection: true
+    local_algebra: true
+    saddle_blocks:
+    - primary: velocity
+      multiplier: pressure
+  assembly: full
+  solver:
+    type: minres
+    preconditioner: mass_schur
+    relative_tolerance: 1.0e-06
+    absolute_tolerance: 1.0e-10
+    max_iterations: 1000
+output:
+  directory: results/darcy-ex5-reference
+  metrics: metrics.json
+solve:
+  mode: steady

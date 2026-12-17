@@ -1,0 +1,78 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- navier
+meshes:
+- name: flow_mesh
+  nx: 4
+  ny: 4
+  parallel: true
+fields:
+- name: velocity
+  mesh: flow_mesh
+  family: H1
+  order: 2
+  components: 2
+- name: pressure
+  mesh: flow_mesh
+  family: H1
+  order: 2
+  components: 1
+systems:
+- name: flow
+  type: navier
+  equation:
+    fields:
+    - velocity
+    - pressure
+    kernels: []
+    boundary_conditions:
+    - name: free_slip_0
+      type: free_slip
+      attributes:
+      - 1
+      - 2
+      - 4
+      value: 0
+      parameters:
+        attributes:
+        - 1
+        - 2
+        - 4
+        exterior_value: 0
+    - name: velocity_dirichlet_1
+      type: velocity_dirichlet
+      attributes:
+      - 3
+      value: 0
+      parameters:
+        attributes:
+        - 3
+        exterior_value: 0
+        vector_value:
+        - 0.1
+        - 0
+  solver:
+    type: navier_split
+    preconditioner: pressure_lor
+    mass_relative_tolerance: 1.0e-10
+    relative_tolerance: 1.0e-08
+    max_iterations: 300
+  execution:
+    bdf_order: 1
+  parameters:
+    viscosity: 0.1
+    partial_assembly: true
+time:
+  initial: 0.0
+  final: 0.03
+  dt: 0.01
+  max_steps: 4
+output:
+  directory: results/navier-free-slip
+  metrics: metrics.json
+visualization:
+  enabled: false
+solve:
+  mode: transient

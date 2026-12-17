@@ -1,0 +1,54 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- navier
+meshes:
+- name: flow_mesh
+  file: ../../../deps/mfem-4.9/data/inline-quad.mesh
+  refinement_steps: 3
+  parallel: true
+fields:
+- name: velocity
+  mesh: flow_mesh
+  family: H1
+  order: 3
+  components: 2
+- name: pressure
+  mesh: flow_mesh
+  family: H1
+  order: 3
+  components: 1
+systems:
+- name: flow
+  type: navier
+  equation:
+    fields:
+    - velocity
+    - pressure
+    kernels: []
+    boundary_conditions: []
+  solver:
+    type: navier_split
+    preconditioner: pressure_lor
+    relative_tolerance: 1.0e-08
+    max_iterations: 300
+    print_level: 0
+  execution:
+    bdf_order: 1
+  parameters:
+    exact_solution: navier_mms
+    viscosity: 1.0
+    partial_assembly: true
+time:
+  initial: 0.0
+  final: 5.0
+  dt: 0.001
+  max_steps: 5000
+output:
+  directory: results/navier-mms-long
+  metrics: metrics.json
+visualization:
+  enabled: true
+solve:
+  mode: transient

@@ -1,0 +1,103 @@
+case_version: 3
+modules:
+- tutorial
+meshes:
+- name: mesh
+  nx: 4
+  ny: 4
+  parallel: true
+fields:
+- name: u
+  mesh: mesh
+  family: RT
+  quantity: velocity
+  unit: m/s
+  order: 0
+  components: 1
+- name: p
+  mesh: mesh
+  family: L2
+  quantity: pressure
+  unit: Pa
+  order: 0
+  components: 1
+- name: T
+  mesh: mesh
+  family: H1
+  order: 1
+  quantity: temperature
+  unit: K
+  initial_value: 300.0
+systems:
+- name: flow
+  type: composed
+  equation:
+    fields:
+    - u
+    - p
+    kernels:
+    - name: resistance
+      type: Resistance
+      parameters:
+        reference_temperature: 300
+        resistance: 2
+        temperature_coefficient: 0.01
+      bindings:
+        temperature:
+          field: T
+          unit: K
+          time_level: snapshot
+        velocity:
+          field: u
+          unit: m/s
+          time_level: current
+    - name: divergence
+      type: divergence
+      test_field: p
+      trial_field: u
+      scale: -1
+    - name: gradient
+      type: divergence
+      test_field: p
+      trial_field: u
+      scale: -1
+      transpose: true
+    - name: forcing
+      type: vector_source
+      test_field: u
+      parameters:
+        value:
+        - 2
+        - 0
+    - name: pressure_boundary
+      type: normal_boundary_source
+      test_field: u
+      coefficient: 0
+    observables:
+    - name: u_error
+      type: vector_l2_error
+      test_field: u
+      parameters:
+        value:
+        - 1
+        - 0
+    - name: p_error
+      type: l2_error
+      test_field: p
+      parameters:
+        expression: '0'
+    boundary_conditions: []
+    saddle_blocks:
+    - primary: u
+      multiplier: p
+  solver:
+    type: fgmres
+    preconditioner: mass_schur
+    relative_tolerance: 1.0e-11
+    max_iterations: 300
+  execution:
+    check_tangent: true
+visualization:
+  enabled: false
+solve:
+  mode: steady

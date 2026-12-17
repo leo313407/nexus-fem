@@ -1,0 +1,212 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- navier
+- thermal
+meshes:
+- name: flow_mesh
+  nx: 4
+  ny: 4
+  refinement_steps: 1
+  parallel: true
+- name: thermal_mesh
+  nx: 5
+  ny: 5
+  refinement_steps: 1
+  parallel: true
+fields:
+- name: velocity
+  mesh: flow_mesh
+  family: H1
+  order: 2
+  components: 2
+- name: pressure
+  mesh: flow_mesh
+  family: H1
+  order: 2
+  components: 1
+- name: temperature
+  mesh: thermal_mesh
+  family: H1
+  order: 2
+  components: 1
+  initial_function: heat_initial
+  quantity: temperature
+  unit: K
+- name: advecting_velocity
+  mesh: thermal_mesh
+  family: H1
+  order: 2
+  components: 2
+systems:
+- name: flow
+  type: navier
+  equation:
+    fields:
+    - velocity
+    - pressure
+    kernels: []
+    boundary_conditions:
+    - name: velocity_dirichlet_0
+      type: velocity_dirichlet
+      value: 0
+      parameters:
+        attributes: []
+        exterior_value: 0
+        vector_value:
+        - 0
+        - 0
+  solver:
+    type: navier_split
+    preconditioner: pressure_lor
+    relative_tolerance: 1.0e-08
+    max_iterations: 300
+  execution:
+    bdf_order: 3
+  parameters:
+    viscosity: 0.05
+    partial_assembly: true
+    heat_source_system: heat
+    coupling_strength: 0.05
+- name: heat
+  type: transient_composed
+  equation:
+    fields:
+    - temperature
+    kernels:
+    - name: accumulation
+      type: thermal.energy.storage
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: diffusion
+      type: thermal.energy.diffusion
+      fields:
+      - temperature
+      parameters:
+        diffusivity: 0.02
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: advection
+      type: thermal.energy.advection
+      fields:
+      - temperature
+      parameters:
+        velocity_source_system: flow
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: source
+      type: thermal.energy.source
+      fields:
+      - temperature
+      parameters:
+        source_expression: ''
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: stabilization
+      type: thermal.energy.stabilization
+      fields:
+      - temperature
+      parameters:
+        diffusivity: 0.02
+        velocity_source_system: flow
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    observables:
+    - name: energy
+      type: thermal.energy.integral
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: material
+      type: thermal.energy.material_diagnostics
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: temperature
+      type: bounds
+      test_field: temperature
+      parameters:
+        execute_on: after_step
+        initial: true
+    - name: balance
+      type: equation_balance
+      test_field: temperature
+    - name: transport
+      type: transport_numbers
+      test_field: temperature
+      parameters:
+        velocity: []
+        velocity_source_system: flow
+        diffusivity: 0.02
+        threshold: 1
+        policy: warn
+        stabilized: false
+    boundary_conditions: []
+  assembly: auto
+  solver:
+    type: cg
+    preconditioner: auto
+    relative_tolerance: 1.0e-09
+    max_iterations: 300
+  execution:
+    bdf_order: 1
+coupling:
+  scheme: staggered_once
+  mesh_relation: nonmatching
+  transfers:
+  - source: flow
+    source_field: velocity
+    target: heat
+    target_field: advecting_velocity
+    purpose: advection_velocity
+    frequency: per_step
+    method: gslib_nodal
+  - source: heat
+    source_field: temperature
+    target: flow
+    target_field: pressure
+    purpose: buoyancy_temperature
+    frequency: per_step
+    method: gslib_nodal
+time:
+  initial: 0.0
+  final: 0.01
+  dt: 0.001
+  max_steps: 20
+output:
+  directory: results/navier-thermal-continuous
+  metrics: metrics.json
+visualization:
+  enabled: false
+solve:
+  mode: transient
+coefficients:
+- name: heat_initial
+  type: expression
+  expression: exp(-2*pi*pi*0.02*t)*sin(pi*x)*sin(pi*y)

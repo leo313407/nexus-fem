@@ -1,0 +1,271 @@
+case_version: 3
+runtime:
+  device: cpu
+visualization:
+  enabled: false
+modules:
+- neutronics
+solve:
+  mode: eigenvalue
+  eigenvalue:
+    max_iterations: 100
+    eigenvalue_tolerance: 1.0e-08
+    residual_tolerance: 1.0e-07
+meshes:
+- name: core
+  nx: 64
+  ny: 64
+  lx: 64.0
+  ly: 64.0
+fields:
+- name: flux
+  count: 69
+  name_pattern: flux_{index}
+  mesh: core
+  family: H1
+  order: 1
+  components: 1
+  initial_value: 1.0
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+systems:
+- name: critical
+  type: composed
+  equation:
+    fields: &id001
+    - flux_0
+    - flux_1
+    - flux_2
+    - flux_3
+    - flux_4
+    - flux_5
+    - flux_6
+    - flux_7
+    - flux_8
+    - flux_9
+    - flux_10
+    - flux_11
+    - flux_12
+    - flux_13
+    - flux_14
+    - flux_15
+    - flux_16
+    - flux_17
+    - flux_18
+    - flux_19
+    - flux_20
+    - flux_21
+    - flux_22
+    - flux_23
+    - flux_24
+    - flux_25
+    - flux_26
+    - flux_27
+    - flux_28
+    - flux_29
+    - flux_30
+    - flux_31
+    - flux_32
+    - flux_33
+    - flux_34
+    - flux_35
+    - flux_36
+    - flux_37
+    - flux_38
+    - flux_39
+    - flux_40
+    - flux_41
+    - flux_42
+    - flux_43
+    - flux_44
+    - flux_45
+    - flux_46
+    - flux_47
+    - flux_48
+    - flux_49
+    - flux_50
+    - flux_51
+    - flux_52
+    - flux_53
+    - flux_54
+    - flux_55
+    - flux_56
+    - flux_57
+    - flux_58
+    - flux_59
+    - flux_60
+    - flux_61
+    - flux_62
+    - flux_63
+    - flux_64
+    - flux_65
+    - flux_66
+    - flux_67
+    - flux_68
+    kernels:
+    - name: diffusion
+      type: neutronics.diffusion
+      fields: *id001
+      parameters: &id002
+        absorption_column: ab
+        chi_tolerance: 1.0e-06
+        cross_sections_table_file: data/wims69-properties.csv
+        groups: 69
+        neutron_speed:
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        - 10000000
+        scattering_index_base: 1
+        scattering_table_file: data/wims69-scattering-source-rows.csv
+        scattering_table_rows: source
+        table_group_base: 1
+    - name: removal
+      type: neutronics.removal
+      fields: *id001
+      parameters: *id002
+    - name: scatter
+      type: neutronics.scattering
+      fields: *id001
+      parameters: *id002
+      representation: structured
+    - name: production
+      type: neutronics.fission
+      fields: *id001
+      scale: -1
+      parameters: *id002
+      representation: structured
+      preconditioning: false
+    - name: source
+      type: source_family
+      fields: *id001
+      parameters:
+        first_value: 1
+        values: []
+    observables:
+    - name: material
+      type: neutronics.material_diagnostics
+      fields: *id001
+      parameters: *id002
+    - name: group_flux
+      type: integral_each
+      fields: *id001
+      parameters:
+        name_pattern: group_{index}_flux_integral
+    boundary_conditions:
+    - name: boundary_0
+      type: reflective
+      value: 0
+  eigenproblem:
+    left:
+      fields: *id001
+      kernels:
+      - name: diffusion
+        type: neutronics.diffusion
+        fields: *id001
+        parameters: *id002
+      - name: removal
+        type: neutronics.removal
+        fields: *id001
+        parameters: *id002
+      - name: scatter
+        type: neutronics.scattering
+        fields: *id001
+        parameters: *id002
+        representation: structured
+      boundary_conditions:
+      - name: boundary_0
+        type: reflective
+        value: 0
+    right:
+      fields: *id001
+      kernels:
+      - name: production
+        type: neutronics.fission
+        fields: *id001
+        parameters: *id002
+        representation: structured
+        preconditioning: false
+      boundary_conditions: []
+    normalization:
+      fields: *id001
+      kernels: []
+      boundary_conditions: []
+    normalization_value: 1
+    audit_combination:
+    - 1
+    - -1
+  solver:
+    type: gmres
+    preconditioner: block_diagonal
+    relative_tolerance: 1.0e-08
+    absolute_tolerance: 1.0e-10
+    max_iterations: 300
+output:
+  directory: results/multigroup-69-real-kinf
+  metrics: metrics.json

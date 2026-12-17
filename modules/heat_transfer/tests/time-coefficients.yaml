@@ -1,0 +1,161 @@
+case_version: 3
+runtime:
+  device: cpu
+modules:
+- thermal
+meshes:
+- name: mesh
+  nx: 4
+  ny: 4
+  lx: 1.0
+  ly: 1.0
+  parallel: true
+fields:
+- name: temperature
+  mesh: mesh
+  family: H1
+  order: 1
+  components: 1
+  initial_value: 0.0
+  quantity: temperature
+  unit: K
+coefficients:
+- name: heat_capacity
+  type: value
+  value: 1.0
+- name: conductivity
+  type: expression
+  expression: base + ax*x + ay*sin(pi*y)^2
+  parameters:
+    base: 0.5
+    ax: 0.1
+    ay: 0.05
+- name: time_load
+  type: expression
+  expression: offset + slope*t + amplitude*exp(-decay*t)*sin(pi*x)^2
+  parameters:
+    offset: 1.0
+    slope: 2.0
+    amplitude: 0.25
+    decay: 0.5
+systems:
+- name: heat
+  type: transient_composed
+  equation:
+    fields:
+    - temperature
+    kernels:
+    - name: accumulation
+      type: thermal.energy.storage
+      fields:
+      - temperature
+      parameters:
+        capacity_coefficient: heat_capacity
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: diffusion
+      type: thermal.energy.diffusion
+      fields:
+      - temperature
+      parameters:
+        diffusivity_coefficient: conductivity
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: advection
+      type: thermal.energy.advection
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: source
+      type: thermal.energy.source
+      fields:
+      - temperature
+      parameters:
+        source_coefficient: time_load
+        source_expression: ''
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: stabilization
+      type: thermal.energy.stabilization
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    observables:
+    - name: energy
+      type: thermal.energy.integral
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: material
+      type: thermal.energy.material_diagnostics
+      fields:
+      - temperature
+      bindings:
+        temperature:
+          field: temperature
+          unit: K
+          time_level: current
+    - name: temperature
+      type: bounds
+      test_field: temperature
+      parameters:
+        execute_on: after_step
+        initial: true
+    - name: balance
+      type: equation_balance
+      test_field: temperature
+    - name: transport
+      type: transport_numbers
+      test_field: temperature
+      parameters:
+        velocity: []
+        velocity_source_system: ''
+        diffusivity: 1
+        threshold: 1
+        policy: warn
+        stabilized: false
+    boundary_conditions:
+    - name: boundary_0
+      type: dirichlet
+      value: time_load
+  assembly: auto
+  solver:
+    type: cg
+    preconditioner: auto
+    relative_tolerance: 1.0e-10
+    max_iterations: 300
+  execution:
+    bdf_order: 1
+time:
+  initial: 0.0
+  final: 0.002
+  dt: 0.001
+  max_steps: 4
+output:
+  directory: results/time-coefficients
+  metrics: metrics.json
+visualization:
+  enabled: false
+solve:
+  mode: transient

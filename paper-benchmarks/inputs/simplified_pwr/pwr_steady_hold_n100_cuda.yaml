@@ -1,0 +1,1050 @@
+case_version: 3
+modules:
+- simplified_pwr
+runtime:
+  device: cuda
+  device_policy: round_robin_shared
+meshes:
+- name: core
+  nx: 100
+  ny: 100
+  lx: 2.0
+  ly: 3.0
+  parallel: true
+fields:
+- name: phi
+  mesh: core
+  family: H1
+  order: 1
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+  initial_value: 8.0e+18
+- name: C
+  mesh: core
+  family: L2
+  order: 0
+  quantity: precursor_density
+  unit: 1/m3
+  initial_value: 1.7292993630573248e+18
+- name: p
+  mesh: core
+  family: H1
+  order: 1
+  quantity: pressure
+  unit: Pa
+  initial_value: 15500000.0
+- name: Ts
+  mesh: core
+  family: H1
+  order: 1
+  quantity: temperature
+  unit: K
+  initial_value: 755.0
+- name: Tf
+  mesh: core
+  family: H1
+  order: 1
+  quantity: temperature
+  unit: K
+  initial_value: 578.0
+- name: u
+  mesh: core
+  family: L2
+  order: 0
+  quantity: phase_velocity
+  unit: m/s
+  initial_value: 0.0
+materials:
+- name: solid
+  phase: solid
+  model: analytic
+  properties:
+    pwr_heat_capacity:
+      provider: HeatCapacity
+      unit: J/(kg K)
+      execution: device_native
+      parameters:
+        c0:
+          value: 244.91
+          unit: J/(kg K)
+        c1:
+          value: 0.0475
+          unit: (J/(kg K))/K
+        c2:
+          value: 2.58e-05
+          unit: (J/(kg K))/K2
+        offset:
+          value: 273.15
+          unit: K
+        minimum:
+          value: 523.15
+          unit: K
+        maximum:
+          value: 2773.15
+          unit: K
+    pwr_conductivity:
+      provider: Conductivity
+      unit: W/(m K)
+      execution: device_native
+      parameters:
+        c0:
+          value: 7.81
+          unit: W/(m K)
+        c1:
+          value: -0.0083
+          unit: (W/(m K))/K
+        c2:
+          value: 3.036e-06
+          unit: (W/(m K))/K2
+        offset:
+          value: 273.15
+          unit: K
+        minimum:
+          value: 523.15
+          unit: K
+        maximum:
+          value: 2773.15
+          unit: K
+    pwr_specific_energy:
+      provider: SensibleEnthalpy
+      unit: J/kg
+      execution: device_native
+      parameters:
+        c0:
+          value: 244.91
+          unit: J/(kg K)
+        c1:
+          value: 0.0475
+          unit: (J/(kg K))/K
+        c2:
+          value: 2.58e-05
+          unit: (J/(kg K))/K2
+        offset:
+          value: 273.15
+          unit: K
+        reference_temperature:
+          value: 563.15
+          unit: K
+        minimum:
+          value: 523.15
+          unit: K
+        maximum:
+          value: 2773.15
+          unit: K
+  allowed_phases:
+  - solid
+- name: fluid
+  phase: fluid
+  model: analytic
+  properties:
+    pwr_density:
+      provider: Density
+      unit: kg/m3
+      execution: device_native
+      parameters:
+        c0:
+          value: 598.24
+          unit: kg/m3
+        c1:
+          value: 2.93
+          unit: (kg/m3)/K
+        c2:
+          value: -0.00836
+          unit: (kg/m3)/K2
+        offset:
+          value: 273.15
+          unit: K
+        minimum:
+          value: 523.15
+          unit: K
+        maximum:
+          value: 673.15
+          unit: K
+    pwr_heat_capacity:
+      provider: HeatCapacity
+      unit: J/(kg K)
+      execution: device_native
+      parameters:
+        c0:
+          value: 20600.0
+          unit: J/(kg K)
+        c1:
+          value: -126.0
+          unit: (J/(kg K))/K
+        c2:
+          value: 0.2539
+          unit: (J/(kg K))/K2
+        offset:
+          value: 273.15
+          unit: K
+        minimum:
+          value: 523.15
+          unit: K
+        maximum:
+          value: 673.15
+          unit: K
+    pwr_conductivity:
+      provider: Conductivity
+      unit: W/(m K)
+      execution: device_native
+      parameters:
+        c0:
+          value: 0.335
+          unit: W/(m K)
+        c1:
+          value: 0.0034
+          unit: (W/(m K))/K
+        c2:
+          value: -8.82e-06
+          unit: (W/(m K))/K2
+        offset:
+          value: 273.15
+          unit: K
+        minimum:
+          value: 523.15
+          unit: K
+        maximum:
+          value: 673.15
+          unit: K
+    pwr_specific_energy:
+      provider: SensibleEnthalpy
+      unit: J/kg
+      execution: device_native
+      parameters:
+        c0:
+          value: 20600.0
+          unit: J/(kg K)
+        c1:
+          value: -126.0
+          unit: (J/(kg K))/K
+        c2:
+          value: 0.2539
+          unit: (J/(kg K))/K2
+        offset:
+          value: 273.15
+          unit: K
+        reference_temperature:
+          value: 563.15
+          unit: K
+        minimum:
+          value: 523.15
+          unit: K
+        maximum:
+          value: 673.15
+          unit: K
+  allowed_phases:
+  - fluid
+- name: nuclear
+  phase: solid
+  model: analytic
+  properties:
+    pwr_diffusivity:
+      provider: NeutronDiffusivity
+      unit: m
+      execution: device_native
+      parameters:
+        c0:
+          value: 0.0138
+          unit: m
+        solid_slope:
+          value: 0.0
+          unit: (m)/K
+        fluid_slope:
+          value: 2.8e-05
+          unit: (m)/K
+        offset:
+          value: 563.15
+          unit: K
+        solid_minimum:
+          value: 523.15
+          unit: K
+        solid_maximum:
+          value: 2773.15
+          unit: K
+        fluid_minimum:
+          value: 523.15
+          unit: K
+        fluid_maximum:
+          value: 673.15
+          unit: K
+    pwr_absorption:
+      provider: AbsorptionSection
+      unit: 1/m
+      execution: device_native
+      parameters:
+        c0:
+          value: 2.5693
+          unit: 1/m
+        solid_slope:
+          value: 5.0e-05
+          unit: (1/m)/K
+        fluid_slope:
+          value: -0.00135
+          unit: (1/m)/K
+        offset:
+          value: 563.15
+          unit: K
+        solid_minimum:
+          value: 523.15
+          unit: K
+        solid_maximum:
+          value: 2773.15
+          unit: K
+        fluid_minimum:
+          value: 523.15
+          unit: K
+        fluid_maximum:
+          value: 673.15
+          unit: K
+    pwr_production:
+      provider: ProductionSection
+      unit: 1/m
+      execution: device_native
+      parameters:
+        c0:
+          value: 2.65
+          unit: 1/m
+        solid_slope:
+          value: -1.5e-05
+          unit: (1/m)/K
+        fluid_slope:
+          value: -0.00205
+          unit: (1/m)/K
+        offset:
+          value: 563.15
+          unit: K
+        solid_minimum:
+          value: 523.15
+          unit: K
+        solid_maximum:
+          value: 2773.15
+          unit: K
+        fluid_minimum:
+          value: 523.15
+          unit: K
+        fluid_maximum:
+          value: 673.15
+          unit: K
+  allowed_phases:
+  - solid
+material_maps:
+- name: solid
+  mesh: core
+  assignments:
+  - material: solid
+    attributes:
+    - 1
+- name: fluid
+  mesh: core
+  assignments:
+  - material: fluid
+    attributes:
+    - 1
+- name: nuclear
+  mesh: core
+  assignments:
+  - material: nuclear
+    attributes:
+    - 1
+systems:
+- name: neutron
+  type: composed
+  assembly: auto
+  equation:
+    fields:
+    - phi
+    kernels:
+    - name: leakage
+      type: NeutronDiffusion
+      test_field: phi
+      bindings:
+        field:
+          field: phi
+          unit: 1/(m2 s)
+          time_level: current
+      parameters: {}
+      material_map: nuclear
+      material_state: &id001
+        solid_temperature:
+          field: Ts
+          unit: K
+          time_level: current
+        fluid_temperature:
+          field: Tf
+          unit: K
+          time_level: current
+    - name: absorption
+      type: Absorption
+      test_field: phi
+      bindings:
+        flux:
+          field: phi
+          unit: 1/(m2 s)
+          time_level: current
+      parameters: {}
+      material_map: nuclear
+      material_state: *id001
+    - name: prompt
+      type: Production
+      test_field: phi
+      bindings:
+        flux:
+          field: phi
+          unit: 1/(m2 s)
+          time_level: current
+      parameters: {}
+      material_map: nuclear
+      material_state: *id001
+      scale: -0.9935
+    - name: delayed
+      type: Decay
+      test_field: phi
+      bindings:
+        concentration:
+          field: C
+          unit: 1/m3
+          time_level: current
+      parameters:
+        lambda: 0.0785
+      scale: -1
+    - name: storage_phi
+      type: mass
+      test_field: phi
+      trial_field: phi
+      coefficient: 0.00045454545454545455
+      time_derivative: true
+    boundary_conditions:
+    - name: extrapolation
+      type: robin
+      field: phi
+      h: 0.46921921921921916
+      exterior_value: 0.0
+      attributes:
+      - 1
+      - 2
+      - 3
+      - 4
+    observables:
+    - name: balance
+      type: equation_balance
+      test_field: phi
+      parameters:
+        decomposition: residual
+        absolute_reference: 1.0e+18
+    - name: phi_total
+      type: scalar_total
+      test_field: phi
+    - name: hist_neutron
+      type: history
+      parameters:
+        columns: phi_total:phi_total
+        filename: history_neutron.csv
+  solver:
+    type: gmres
+    preconditioner: local_ilu
+    local_ilu:
+      fill_level: 0
+      reordering: none
+    relative_tolerance: 1.0e-12
+    absolute_tolerance: 1.0e-14
+    max_iterations: 1000
+    krylov_dimension: 200
+    print_level: 0
+  execution:
+    field_scale: 1.0e+18
+    residual_scale: 1.0e+18
+    newton_relative_tolerance: 1.0e-11
+    newton_absolute_tolerance: 1.0e-10
+    newton_max_iterations: 30
+    bdf_order: 1
+- name: precursor
+  type: composed
+  assembly: auto
+  equation:
+    fields:
+    - C
+    kernels:
+    - name: decay
+      type: Decay
+      test_field: C
+      bindings:
+        concentration:
+          field: C
+          unit: 1/m3
+          time_level: current
+      parameters:
+        lambda: 0.0785
+    - name: birth
+      type: Production
+      test_field: C
+      bindings:
+        flux:
+          field: phi
+          unit: 1/(m2 s)
+          time_level: current
+      parameters: {}
+      material_map: nuclear
+      material_state: *id001
+      scale: -0.0065
+    - name: storage_C
+      type: mass
+      test_field: C
+      trial_field: C
+      coefficient: 1.0
+      time_derivative: true
+    boundary_conditions: []
+    observables:
+    - name: balance
+      type: equation_balance
+      test_field: C
+      parameters:
+        decomposition: residual
+        absolute_reference: 1.0e+16
+    - name: C_total
+      type: scalar_total
+      test_field: C
+    - name: hist_precursor
+      type: history
+      parameters:
+        columns: C_total:C_total
+        filename: history_precursor.csv
+  solver:
+    type: gmres
+    preconditioner: local_ilu
+    local_ilu:
+      fill_level: 0
+      reordering: none
+    relative_tolerance: 1.0e-12
+    absolute_tolerance: 1.0e-14
+    max_iterations: 1000
+    krylov_dimension: 200
+    print_level: 0
+  execution:
+    field_scale: 2.0e+17
+    residual_scale: 1.0e+16
+    newton_relative_tolerance: 1.0e-11
+    newton_absolute_tolerance: 1.0e-10
+    newton_max_iterations: 30
+    bdf_order: 1
+- name: pressure
+  type: composed
+  assembly: auto
+  equation:
+    fields:
+    - p
+    kernels:
+    - name: continuity
+      type: MassFlux
+      test_field: p
+      bindings:
+        pressure:
+          field: p
+          unit: Pa
+          time_level: current
+      parameters: &id002
+        porosity: 0.5535261763251468
+        resistance: 1.7
+        gravity: -9.81
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+    boundary_conditions:
+    - name: inlet_mass
+      type: MassInlet
+      field: p
+      attributes:
+      - 1
+      parameters:
+        porosity: 0.5535261763251468
+        speed: 5.0
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+    - name: outlet_pressure
+      type: dirichlet
+      field: p
+      attributes:
+      - 3
+      value: 15500000.0
+    observables:
+    - name: balance
+      type: equation_balance
+      test_field: p
+      parameters:
+        decomposition: residual
+        absolute_reference: 1000.0
+    - name: velocity
+      type: AxialVelocityIntegral
+      test_field: u
+      bindings:
+        pressure:
+          field: p
+          unit: Pa
+          time_level: current
+      parameters: *id002
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+      output_field: u
+    - name: mass_inlet
+      type: MassOutflowIntegral
+      test_field: p
+      bindings:
+        pressure:
+          field: p
+          unit: Pa
+          time_level: current
+      parameters: *id002
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+      attributes:
+      - 1
+    - name: mass_outlet
+      type: MassOutflowIntegral
+      test_field: p
+      bindings:
+        pressure:
+          field: p
+          unit: Pa
+          time_level: current
+      parameters: *id002
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+      attributes:
+      - 3
+  solver:
+    type: gmres
+    preconditioner: local_ilu
+    local_ilu:
+      fill_level: 0
+      reordering: none
+    relative_tolerance: 1.0e-12
+    absolute_tolerance: 1.0e-14
+    max_iterations: 1000
+    krylov_dimension: 200
+    print_level: 0
+  execution:
+    field_scale: 1000000.0
+    residual_scale: 1000.0
+    newton_relative_tolerance: 1.0e-11
+    newton_absolute_tolerance: 1.0e-10
+    newton_max_iterations: 30
+    bdf_order: 1
+- name: solid
+  type: composed
+  assembly: auto
+  equation:
+    fields:
+    - Ts
+    kernels:
+    - name: conduction
+      type: Conduction
+      test_field: Ts
+      bindings:
+        field:
+          field: Ts
+          unit: K
+          time_level: current
+      parameters: {}
+      material_map: solid
+      material_state:
+        temperature:
+          field: Ts
+          unit: K
+          time_level: current
+      integration_rule: nodal
+    - name: exchange
+      type: Exchange
+      test_field: Ts
+      bindings:
+        temperature:
+          field: Ts
+          unit: K
+          time_level: current
+        other:
+          field: Tf
+          unit: K
+          time_level: current
+      parameters:
+        alpha: 3300.0
+        area_density: 187.9889783894119
+      integration_rule: nodal
+    - name: fission
+      type: FissionHeat
+      test_field: Ts
+      bindings:
+        flux:
+          field: phi
+          unit: 1/(m2 s)
+          time_level: current
+      parameters:
+        porosity: 0.5535261763251468
+        energy_per_fission: 3.204353268e-11
+        neutron_yield: 2.43
+      material_map: nuclear
+      material_state: *id001
+      scale: -1
+      integration_rule: nodal
+    - name: storage_solid
+      type: SolidSensibleStorage
+      test_field: Ts
+      parameters:
+        porosity: 0.5535261763251468
+        solid_density: 10960.0
+      material_map: solid
+      material_state:
+        temperature:
+          field: Ts
+          unit: K
+          time_level: current
+      time_derivative: true
+      integration_rule: nodal
+    boundary_conditions: []
+    observables:
+    - name: balance
+      type: equation_balance
+      test_field: Ts
+      parameters:
+        decomposition: residual
+        absolute_reference: 100000000.0
+    - name: power
+      type: FissionHeatIntegral
+      test_field: Ts
+      bindings:
+        flux:
+          field: phi
+          unit: 1/(m2 s)
+          time_level: current
+      parameters:
+        porosity: 0.5535261763251468
+        energy_per_fission: 3.204353268e-11
+        neutron_yield: 2.43
+      material_map: nuclear
+      material_state:
+        solid_temperature:
+          field: Ts
+          unit: K
+          time_level: current
+        fluid_temperature:
+          field: Tf
+          unit: K
+          time_level: current
+      integration_rule: nodal
+    - name: heat_exchange
+      type: ExchangeIntegral
+      test_field: Ts
+      bindings:
+        temperature:
+          field: Ts
+          unit: K
+          time_level: current
+        other:
+          field: Tf
+          unit: K
+          time_level: current
+      parameters:
+        alpha: 3300.0
+        area_density: 187.9889783894119
+      integration_rule: nodal
+    - name: solid_energy
+      type: SolidSensibleStorageIntegral
+      test_field: Ts
+      parameters:
+        porosity: 0.5535261763251468
+        solid_density: 10960.0
+      material_map: solid
+      material_state:
+        temperature:
+          field: Ts
+          unit: K
+          time_level: current
+      integration_rule: nodal
+    - name: Ts_total
+      type: scalar_total
+      test_field: Ts
+    - name: hist_solid
+      type: history
+      parameters:
+        columns: Ts_total:Ts_total,power:power,heat_exchange:heat_exchange,solid_energy:solid_energy
+        filename: history_solid.csv
+  solver:
+    type: gmres
+    preconditioner: local_ilu
+    local_ilu:
+      fill_level: 0
+      reordering: none
+    relative_tolerance: 1.0e-12
+    absolute_tolerance: 1.0e-14
+    max_iterations: 1000
+    krylov_dimension: 200
+    print_level: 0
+  execution:
+    field_scale: 50.0
+    residual_scale: 100000000.0
+    newton_relative_tolerance: 1.0e-11
+    newton_absolute_tolerance: 1.0e-10
+    newton_max_iterations: 30
+    bdf_order: 1
+- name: fluid
+  type: composed
+  assembly: auto
+  equation:
+    fields:
+    - Tf
+    kernels:
+    - name: transport
+      type: EnthalpyFlux
+      test_field: Tf
+      bindings:
+        pressure:
+          field: p
+          unit: Pa
+          time_level: current
+        temperature_gradient:
+          field: Tf
+          unit: K
+          time_level: current
+      parameters: *id002
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+      integration_rule: nodal
+    - name: exchange
+      type: Exchange
+      test_field: Tf
+      bindings:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+        other:
+          field: Ts
+          unit: K
+          time_level: current
+      parameters:
+        alpha: 3300.0
+        area_density: 187.9889783894119
+      integration_rule: nodal
+    - name: streamline
+      type: streamline_residual
+      test_field: Tf
+      parameters:
+        direction:
+        - 0.0
+        - 1.0
+        strength: 0.5
+    - name: storage_fluid
+      type: FluidEnthalpyStorage
+      test_field: Tf
+      parameters:
+        porosity: 0.5535261763251468
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+      time_derivative: true
+      integration_rule: nodal
+    boundary_conditions:
+    - name: inlet_temperature
+      type: dirichlet
+      field: Tf
+      attributes:
+      - 1
+      value: 563.15
+    - name: outflow
+      type: EnthalpyOutflow
+      bindings:
+        pressure:
+          field: p
+          unit: Pa
+          time_level: current
+      parameters: *id002
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+      field: Tf
+      attributes:
+      - 3
+      integration_rule: nodal
+    observables:
+    - name: balance
+      type: equation_balance
+      test_field: Tf
+      parameters:
+        decomposition: residual
+        absolute_reference: 100000000.0
+    - name: heat_exchange
+      type: ExchangeIntegral
+      test_field: Tf
+      bindings:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+        other:
+          field: Ts
+          unit: K
+          time_level: current
+      parameters:
+        alpha: 3300.0
+        area_density: 187.9889783894119
+      integration_rule: nodal
+    - name: energy_inlet
+      type: EnthalpyOutflowIntegral
+      test_field: Tf
+      bindings:
+        pressure:
+          field: p
+          unit: Pa
+          time_level: current
+      parameters: *id002
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+      attributes:
+      - 1
+      integration_rule: nodal
+    - name: energy_outlet
+      type: EnthalpyOutflowIntegral
+      test_field: Tf
+      bindings:
+        pressure:
+          field: p
+          unit: Pa
+          time_level: current
+      parameters: *id002
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+      attributes:
+      - 3
+      integration_rule: nodal
+    - name: fluid_energy
+      type: FluidEnthalpyStorageIntegral
+      test_field: Tf
+      parameters:
+        porosity: 0.5535261763251468
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+      integration_rule: nodal
+    - name: Tf_total
+      type: scalar_total
+      test_field: Tf
+    - name: hist_fluid
+      type: history
+      parameters:
+        columns: Tf_total:Tf_total,heat_exchange:heat_exchange,energy_inlet:energy_inlet,energy_outlet:energy_outlet,fluid_energy:fluid_energy
+        filename: history_fluid.csv
+  solver:
+    type: gmres
+    preconditioner: local_ilu
+    local_ilu:
+      fill_level: 0
+      reordering: none
+    relative_tolerance: 1.0e-12
+    absolute_tolerance: 1.0e-14
+    max_iterations: 1000
+    krylov_dimension: 200
+    print_level: 0
+  execution:
+    field_scale: 50.0
+    residual_scale: 100000000.0
+    newton_relative_tolerance: 1.0e-11
+    newton_absolute_tolerance: 1.0e-10
+    newton_max_iterations: 30
+    bdf_order: 1
+coupling:
+  scheme: auto
+  max_iterations: 5000
+  relative_tolerance: 1.0e-08
+  relaxation: 0.5
+  field_scales:
+    phi: 1.0e+18
+    C: 2.0e+17
+    p: 1000000.0
+    Ts: 50.0
+    Tf: 50.0
+  monitor_residual: false
+solve:
+  mode: transient
+  initialize:
+  - pressure
+  groups:
+  - name: coupled
+    equations:
+    - neutron
+    - precursor
+    - pressure
+    - solid
+    - fluid
+    solve_mode: nonlinear
+    solver:
+      type: gmres
+      preconditioner: local_ilu
+      local_ilu:
+        fill_level: 0
+        reordering: none
+      relative_tolerance: 1.0e-12
+      absolute_tolerance: 1.0e-14
+      max_iterations: 1000
+      krylov_dimension: 200
+      print_level: 0
+    newton:
+      relative_tolerance: 1.0e-10
+      absolute_tolerance: 1.0e-09
+      max_iterations: 40
+      max_backtracks: 20
+      print_level: 1
+  initial_state: steady
+visualization:
+  enabled: false
+output:
+  directory: output/pwr_steady_hold_n100_cuda
+    \u590D\u6D4B/runs/verify/ap1000-hold-n100-cuda/solution"
+  metrics: metrics.json
+  file_visualization:
+    enabled: false
+    format: vtk
+    interval: 0
+time:
+  initial: 0.0
+  final: 2.0
+  dt: 0.05
+  max_steps: 40
+  output_interval: 1
+  checkpoint_interval: 0

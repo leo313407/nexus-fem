@@ -1,0 +1,8 @@
+category,problem_field,discretization,metric_cpu,metric_cuda,observed_order,theoretical_order,provenance
+Spatial (n=64),Conduction $T$,"$H^1$, $p=1$",2.96973e-05,2.96973e-05,1.9998,2,261201/data/space-convergence.csv
+Spatial (n=64),Conduction $T$,"$H^1$, $p=2$",1.20230e-07,1.20230e-07,2.9997,3,261201/data/space-convergence.csv
+Spatial (n=64),Darcy--heat $\mathbf{u}$,$RT_1$,4.39947e-05,4.39947e-05,1.9996,2,261201/data/space-convergence.csv
+Spatial (n=64),Darcy--heat $p$,"$L^2$, $p=1$",2.53957e-04,2.53957e-04,1.9994,2,261201/data/space-convergence.csv
+Spatial (n=64),Darcy--heat $T$,"$H^1$, $p=1$",2.36696e-05,2.36696e-05,1.9999,2,261201/data/space-convergence.csv
+Temporal (dt=0.0125),External SDK exchange $T_s$ (BDF1),BDF1,3.36929e-03,3.36929e-03,0.9940,1,261201/data/exchange-time.csv
+Temporal (dt=0.0125),External SDK exchange $T_s$ (BDF2),BDF2,7.07654e-06,7.07654e-06,2.0177,2,261201/data/exchange-time.csv

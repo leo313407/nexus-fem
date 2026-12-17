@@ -1,0 +1,115 @@
+case_version: 3
+modules:
+- tutorial
+runtime:
+  device: cpu
+solve:
+  mode: steady
+meshes:
+- name: mesh
+  nx: 4
+  ny: 4
+fields:
+- name: T
+  mesh: mesh
+  family: H1
+  order: 2
+  quantity: temperature
+  unit: K
+  initial_value: 2.4
+- name: p
+  mesh: mesh
+  family: H1
+  order: 2
+  quantity: pressure
+  unit: Pa
+  initial_value: 2.8
+materials:
+- id: external
+  name: external
+  model: analytic
+  properties:
+    thermal_conductivity:
+      provider: Conductivity
+      unit: W/(m K)
+      execution: device_native
+      parameters: {}
+material_maps:
+- name: properties
+  mesh: mesh
+  assignments:
+  - material: external
+    attributes:
+    - 1
+systems:
+- name: transport
+  type: composed
+  equation:
+    fields:
+    - T
+    - p
+    kernels:
+    - name: flux
+      type: Conduction
+      bindings:
+        field:
+          field: T
+          unit: K
+          time_level: current
+    - name: thermal_source
+      type: source
+      test_field: T
+      coefficient: -0.44
+    - name: pressure
+      type: mass
+      test_field: p
+      trial_field: p
+    - name: pressure_source
+      type: source
+      test_field: p
+      coefficient: 3
+    observables:
+    - name: reference_temperature_error
+      type: l2_error
+      test_field: T
+      parameters:
+        expression: 2+x
+    - name: reference_pressure_error
+      type: l2_error
+      test_field: p
+      parameters:
+        expression: '3'
+    boundary_conditions:
+    - name: temperature_boundary_0
+      type: dirichlet
+      field: T
+      attributes:
+      - 4
+      value: 2
+    - name: temperature_boundary_1
+      type: dirichlet
+      field: T
+      attributes:
+      - 2
+      value: 3
+  material_state:
+    temperature:
+      field: T
+      unit: K
+      time_level: current
+      refresh: evaluation
+    pressure:
+      field: p
+      unit: Pa
+      time_level: current
+      refresh: evaluation
+  material_map: properties
+  solver:
+    type: gmres
+    preconditioner: block_diagonal
+    relative_tolerance: 1.0e-11
+    max_iterations: 300
+  execution:
+    check_tangent: true
+visualization:
+  enabled: false

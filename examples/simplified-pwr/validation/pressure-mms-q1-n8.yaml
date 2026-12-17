@@ -1,0 +1,459 @@
+case_version: 3
+modules:
+- simplified_pwr
+runtime:
+  device: cpu
+  device_policy: round_robin_shared
+meshes:
+- name: core
+  nx: 8
+  ny: 8
+  lx: 2.0
+  ly: 3.0
+  parallel: true
+fields:
+- name: phi
+  mesh: core
+  family: H1
+  order: 1
+  quantity: neutron_flux
+  unit: 1/(m2 s)
+  initial_value: 3.0e+18
+- name: C
+  mesh: core
+  family: L2
+  order: 0
+  quantity: precursor_density
+  unit: 1/m3
+  initial_value: 3.859936815286623e+18
+- name: p
+  mesh: core
+  family: H1
+  order: 1
+  quantity: pressure
+  unit: Pa
+  initial_value: 15500000.0
+- name: Ts
+  mesh: core
+  family: H1
+  order: 1
+  quantity: temperature
+  unit: K
+  initial_value: 593.15
+- name: Tf
+  mesh: core
+  family: H1
+  order: 1
+  quantity: temperature
+  unit: K
+  initial_function: manufactured_temperature
+- name: u
+  mesh: core
+  family: L2
+  order: 0
+  quantity: phase_velocity
+  unit: m/s
+  initial_value: 0.0
+materials:
+- name: solid
+  phase: solid
+  model: analytic
+  properties:
+    pwr_heat_capacity:
+      provider: HeatCapacity
+      unit: J/(kg K)
+      execution: device_native
+      parameters:
+        c0:
+          value: 244.91
+          unit: J/(kg K)
+        c1:
+          value: 0.0475
+          unit: (J/(kg K))/K
+        c2:
+          value: 2.58e-05
+          unit: (J/(kg K))/K2
+        offset:
+          value: 273.15
+          unit: K
+        minimum:
+          value: 523.15
+          unit: K
+        maximum:
+          value: 2773.15
+          unit: K
+    pwr_conductivity:
+      provider: Conductivity
+      unit: W/(m K)
+      execution: device_native
+      parameters:
+        c0:
+          value: 7.81
+          unit: W/(m K)
+        c1:
+          value: -0.0083
+          unit: (W/(m K))/K
+        c2:
+          value: 3.036e-06
+          unit: (W/(m K))/K2
+        offset:
+          value: 273.15
+          unit: K
+        minimum:
+          value: 523.15
+          unit: K
+        maximum:
+          value: 2773.15
+          unit: K
+  allowed_phases:
+  - solid
+- name: fluid
+  phase: fluid
+  model: analytic
+  properties:
+    pwr_density:
+      provider: Density
+      unit: kg/m3
+      execution: device_native
+      parameters:
+        c0:
+          value: 598.24
+          unit: kg/m3
+        c1:
+          value: 2.93
+          unit: (kg/m3)/K
+        c2:
+          value: -0.00836
+          unit: (kg/m3)/K2
+        offset:
+          value: 273.15
+          unit: K
+        minimum:
+          value: 523.15
+          unit: K
+        maximum:
+          value: 673.15
+          unit: K
+    pwr_heat_capacity:
+      provider: HeatCapacity
+      unit: J/(kg K)
+      execution: device_native
+      parameters:
+        c0:
+          value: 20600.0
+          unit: J/(kg K)
+        c1:
+          value: -126.0
+          unit: (J/(kg K))/K
+        c2:
+          value: 0.2539
+          unit: (J/(kg K))/K2
+        offset:
+          value: 273.15
+          unit: K
+        minimum:
+          value: 523.15
+          unit: K
+        maximum:
+          value: 673.15
+          unit: K
+    pwr_conductivity:
+      provider: Conductivity
+      unit: W/(m K)
+      execution: device_native
+      parameters:
+        c0:
+          value: 0.335
+          unit: W/(m K)
+        c1:
+          value: 0.0034
+          unit: (W/(m K))/K
+        c2:
+          value: -8.82e-06
+          unit: (W/(m K))/K2
+        offset:
+          value: 273.15
+          unit: K
+        minimum:
+          value: 523.15
+          unit: K
+        maximum:
+          value: 673.15
+          unit: K
+  allowed_phases:
+  - fluid
+- name: nuclear
+  phase: solid
+  model: analytic
+  properties:
+    pwr_diffusivity:
+      provider: NeutronDiffusivity
+      unit: m
+      execution: device_native
+      parameters:
+        c0:
+          value: 0.092
+          unit: m
+        solid_slope:
+          value: -2.75e-07
+          unit: (m)/K
+        fluid_slope:
+          value: -2.75e-07
+          unit: (m)/K
+        offset:
+          value: 273.15
+          unit: K
+        solid_minimum:
+          value: 523.15
+          unit: K
+        solid_maximum:
+          value: 2773.15
+          unit: K
+        fluid_minimum:
+          value: 523.15
+          unit: K
+        fluid_maximum:
+          value: 673.15
+          unit: K
+    pwr_absorption:
+      provider: AbsorptionSection
+      unit: 1/m
+      execution: device_native
+      parameters:
+        c0:
+          value: 15.22
+          unit: 1/m
+        solid_slope:
+          value: 3.46e-05
+          unit: (1/m)/K
+        fluid_slope:
+          value: 1.04e-05
+          unit: (1/m)/K
+        offset:
+          value: 273.15
+          unit: K
+        solid_minimum:
+          value: 523.15
+          unit: K
+        solid_maximum:
+          value: 2773.15
+          unit: K
+        fluid_minimum:
+          value: 523.15
+          unit: K
+        fluid_maximum:
+          value: 673.15
+          unit: K
+    pwr_production:
+      provider: ProductionSection
+      unit: 1/m
+      execution: device_native
+      parameters:
+        c0:
+          value: 18.9
+          unit: 1/m
+        solid_slope:
+          value: -0.000104
+          unit: (1/m)/K
+        fluid_slope:
+          value: -0.0104
+          unit: (1/m)/K
+        offset:
+          value: 273.15
+          unit: K
+        solid_minimum:
+          value: 523.15
+          unit: K
+        solid_maximum:
+          value: 2773.15
+          unit: K
+        fluid_minimum:
+          value: 523.15
+          unit: K
+        fluid_maximum:
+          value: 673.15
+          unit: K
+  allowed_phases:
+  - solid
+material_maps:
+- name: solid
+  mesh: core
+  assignments:
+  - material: solid
+    attributes:
+    - 1
+- name: fluid
+  mesh: core
+  assignments:
+  - material: fluid
+    attributes:
+    - 1
+- name: nuclear
+  mesh: core
+  assignments:
+  - material: nuclear
+    attributes:
+    - 1
+coefficients:
+- name: top_temperature
+  type: TopTemperature
+  parameters:
+    offset: 563.15
+    amplitude: 50.0
+    length: 2.0
+- name: manufactured_temperature
+  type: AffineTemperature
+  parameters:
+    offset: 563.15
+    x_slope: 2.0
+    z_slope: 5.0
+systems:
+- name: pressure
+  type: composed
+  assembly: auto
+  equation:
+    fields:
+    - p
+    kernels:
+    - name: continuity
+      type: MassFlux
+      test_field: p
+      bindings:
+        pressure:
+          field: p
+          unit: Pa
+          time_level: current
+      parameters: &id001
+        porosity: 0.5535261763251468
+        resistance: 1.7
+        gravity: -9.81
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: snapshot
+    boundary_conditions:
+    - name: inlet_mass
+      type: MassInlet
+      field: p
+      attributes:
+      - 1
+      parameters:
+        porosity: 0.5535261763251468
+        speed: 5.0
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: snapshot
+    - name: outlet_pressure
+      type: dirichlet
+      field: p
+      attributes:
+      - 3
+      value: 15500000.0
+    observables:
+    - name: balance
+      type: equation_balance
+      test_field: p
+      parameters:
+        decomposition: residual
+        absolute_reference: 1000.0
+    - name: velocity
+      type: AxialVelocityIntegral
+      test_field: u
+      bindings:
+        pressure:
+          field: p
+          unit: Pa
+          time_level: current
+      parameters: *id001
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+      output_field: u
+    - name: mass_inlet
+      type: MassOutflowIntegral
+      test_field: p
+      bindings:
+        pressure:
+          field: p
+          unit: Pa
+          time_level: current
+      parameters: *id001
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+      attributes:
+      - 1
+    - name: mass_outlet
+      type: MassOutflowIntegral
+      test_field: p
+      bindings:
+        pressure:
+          field: p
+          unit: Pa
+          time_level: current
+      parameters: *id001
+      material_map: fluid
+      material_state:
+        temperature:
+          field: Tf
+          unit: K
+          time_level: current
+      attributes:
+      - 3
+    - name: error
+      type: l2_error
+      test_field: p
+      parameters:
+        expression: 15500000+15.356094008835122*(598.24+2.93*(290+2*x)-0.00836*(290+2*x)^2)*(3-y)+9.81*((598.24+2.93*(290+2*x)-0.00836*(290+2*x)^2)*(3-y)+(5*(2.93-0.01672*(290+2*x)))*(9-y^2)/2+(-0.00836*25)*(27-y^3)/3)
+  solver:
+    type: gmres
+    preconditioner: local_ilu
+    local_ilu:
+      fill_level: 0
+      reordering: none
+    relative_tolerance: 1.0e-15
+    absolute_tolerance: 1.0e-14
+    max_iterations: 3000
+    krylov_dimension: 200
+    print_level: 0
+  execution:
+    field_scale: 1000000.0
+    residual_scale: 1000.0
+    newton_relative_tolerance: 1.0e-11
+    newton_absolute_tolerance: 1.0e-10
+    newton_max_iterations: 30
+coupling:
+  scheme: auto
+  max_iterations: 5000
+  relative_tolerance: 1.0e-08
+  relaxation: 0.5
+  field_scales:
+    phi: 1.0e+17
+    C: 1.3127383439490443e+17
+    p: 1000000.0
+    Ts: 50.0
+    Tf: 50.0
+  monitor_residual: true
+solve:
+  mode: steady
+  initialize: []
+visualization:
+  enabled: false
+output:
+  directory: results/homogenized-pwr/pressure-mms-q1-n8
+  metrics: metrics.json
+  file_visualization:
+    enabled: true
+    format: vtk
+    interval: 0
