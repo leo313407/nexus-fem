@@ -958,7 +958,6 @@ visualization:
   enabled: false
 output:
   directory: output/pwr_steady_n400_newton_cuda_const
-    \u590D\u6D4B/runs/c5_scale/ap1000-scale-n400-cuda-ilu0/solution"
   metrics: metrics.json
   file_visualization:
     enabled: false

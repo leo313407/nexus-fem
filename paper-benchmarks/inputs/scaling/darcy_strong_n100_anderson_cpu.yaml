@@ -196,7 +196,6 @@ visualization:
   enabled: false
 output:
   directory: output/darcy_strong_n100_anderson_cpu
-    \u590D\u6D4B/runs/darcy_strong/darcy-g1-n100-anderson-cpu/solution"
   metrics: metrics.json
   file_visualization:
     enabled: false

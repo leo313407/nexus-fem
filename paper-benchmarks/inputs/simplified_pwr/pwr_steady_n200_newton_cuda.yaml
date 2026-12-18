@@ -958,7 +958,6 @@ visualization:
   enabled: false
 output:
   directory: output/pwr_steady_n200_newton_cuda
-    \u590D\u6D4B/runs/verify/ap1000-steady-n200-cuda/solution"
   metrics: metrics.json
   file_visualization:
     enabled: false

@@ -194,12 +194,16 @@ add_executable(nexus_block_platform modules/porous_flow/tests/block_platform.cpp
 target_link_libraries(nexus_block_platform PRIVATE Nexus::PorousFlow)
 nexus_configure_executable(nexus_block_platform)
 
-add_executable(nexus_mfem_ex5_reference "${NEXUS_MFEM_SOURCE_ROOT}/examples/ex5.cpp")
-target_link_libraries(nexus_mfem_ex5_reference PRIVATE mfem MPI::MPI_CXX)
-if(MFEM_USE_CUDA)
-    target_link_libraries(nexus_mfem_ex5_reference PRIVATE CUDA::cudart)
+if(EXISTS "${NEXUS_MFEM_SOURCE_ROOT}/examples/ex5.cpp")
+    add_executable(nexus_mfem_ex5_reference "${NEXUS_MFEM_SOURCE_ROOT}/examples/ex5.cpp")
+    target_link_libraries(nexus_mfem_ex5_reference PRIVATE mfem MPI::MPI_CXX)
+    if(MFEM_USE_CUDA)
+        target_link_libraries(nexus_mfem_ex5_reference PRIVATE CUDA::cudart)
+    endif()
+    nexus_configure_executable(nexus_mfem_ex5_reference)
+else()
+    message(STATUS "Skipping optional nexus_mfem_ex5_reference (set NEXUS_MFEM_SOURCE_ROOT to MFEM source tree to enable)")
 endif()
-nexus_configure_executable(nexus_mfem_ex5_reference)
 
 # Build the MFEM Navier MMS miniapp as an independent numerical reference. It
 # uses the 4.9-compatible solver sources but no NEXUS platform/module library.

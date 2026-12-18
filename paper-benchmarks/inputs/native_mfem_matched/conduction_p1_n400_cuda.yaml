@@ -141,7 +141,6 @@ systems:
     newton_print_level: 1
 output:
   directory: output/conduction_p1_n400_cuda
-    \u590D\u6D4B/runs/c3_native_mfem/nexus-heat-p1-n400-cuda/solution"
   metrics: metrics.json
   file_visualization:
     enabled: false

@@ -1,0 +1,15 @@
+device,T_source,p_source,expected_delta_k,rel_err_expected_tangent,rel_err_full_CC_tangent,rel_err_frozen_AA_tangent,step_norm_dT
+cpu,Current,Current,kT*dT + kp*dp,1.289e-11,1.289e-11,7.961e-02,43.7817819735
+cpu,Current,Snapshot,kT*dT,1.316e-11,6.710e-02,1.569e-02,40.8467552279
+cpu,Current,Accepted,kT*dT,1.316e-11,6.710e-02,1.569e-02,40.8467552279
+cpu,Snapshot,Current,kp*dp,1.309e-11,1.665e-02,6.614e-02,43.2838718027
+cpu,Accepted,Accepted,0,1.330e-11,7.706e-02,1.330e-11,40.4980033091
+cpu,Current,Accepted(p=2.5e5),kT*dT (shifted p),6.845e-12,res_shift=0.9936,,
+cpu,Accepted(T=450),Accepted(p=1.5e5),0 (shifted T),2.123e-12,res_shift=0.4599,,
+cuda,Current,Current,kT*dT + kp*dp,1.287e-11,1.287e-11,7.961e-02,43.7817819735
+cuda,Current,Snapshot,kT*dT,1.288e-11,6.710e-02,1.569e-02,40.8467552279
+cuda,Current,Accepted,kT*dT,1.288e-11,6.710e-02,1.569e-02,40.8467552279
+cuda,Snapshot,Current,kp*dp,1.303e-11,1.665e-02,6.614e-02,43.2838718027
+cuda,Accepted,Accepted,0,1.316e-11,7.706e-02,1.316e-11,40.4980033091
+cuda,Current,Accepted(p=2.5e5),kT*dT (shifted p),8.839e-12,res_shift=0.9936,,
+cuda,Accepted(T=450),Accepted(p=1.5e5),0 (shifted T),1.170e-12,res_shift=0.4599,,

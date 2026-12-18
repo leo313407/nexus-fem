@@ -141,7 +141,6 @@ systems:
     newton_print_level: 0
 output:
   directory: output/conduction_p2_n400_cpu_full
-    \u590D\u6D4B/runs/c1_heat/heat-p2-n400-cpu-full/solution"
   metrics: metrics.json
   file_visualization:
     enabled: false

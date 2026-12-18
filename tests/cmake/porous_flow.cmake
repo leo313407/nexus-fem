@@ -89,14 +89,16 @@
     set_tests_properties(nexus_darcy_fgmres PROPERTIES
         LABELS "block;darcy;krylov")
 
-    add_test(NAME nexus_darcy_mfem_ex5_reference
-        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/system/check_darcy_ex5_reference.sh"
-                "$<TARGET_FILE:nexus>" "$<TARGET_FILE:nexus_mfem_ex5_reference>"
-                "${CMAKE_CURRENT_SOURCE_DIR}/modules/porous_flow/tests/darcy-ex5-reference.yaml"
-                "${NEXUS_MFEM_SOURCE_ROOT}/data/fichera-amr.mesh"
-                "${TEST_OUTPUT}/darcy-ex5-reference")
-    set_tests_properties(nexus_darcy_mfem_ex5_reference PROPERTIES
-        LABELS "block;darcy;reference;cpu")
+    if(TARGET nexus_mfem_ex5_reference AND EXISTS "${NEXUS_MFEM_SOURCE_ROOT}/data/fichera-amr.mesh")
+        add_test(NAME nexus_darcy_mfem_ex5_reference
+            COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/system/check_darcy_ex5_reference.sh"
+                    "$<TARGET_FILE:nexus>" "$<TARGET_FILE:nexus_mfem_ex5_reference>"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/modules/porous_flow/tests/darcy-ex5-reference.yaml"
+                    "${NEXUS_MFEM_SOURCE_ROOT}/data/fichera-amr.mesh"
+                    "${TEST_OUTPUT}/darcy-ex5-reference")
+        set_tests_properties(nexus_darcy_mfem_ex5_reference PROPERTIES
+            LABELS "block;darcy;reference;cpu")
+    endif()
 
     add_test(NAME nexus_darcy_parallel_single_rank
         COMMAND "${MPIEXEC_EXECUTABLE}" "${MPIEXEC_NUMPROC_FLAG}" 1

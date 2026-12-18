@@ -208,7 +208,6 @@ visualization:
   enabled: false
 output:
   directory: output/darcy_heat_n400_cuda_pa
-    \u590D\u6D4B/runs/c1_darcy/darcy-p1-n400-cuda-partial/solution"
   metrics: metrics.json
   file_visualization:
     enabled: false

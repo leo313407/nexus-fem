@@ -1041,7 +1041,6 @@ visualization:
   enabled: false
 output:
   directory: output/pwr_reactivity_ramp_n100_const_cuda
-    \u590D\u6D4B/runs/c6_p2_trans/ap1000-c6-transA-n100-const-cuda/solution"
   metrics: metrics.json
   file_visualization:
     enabled: false

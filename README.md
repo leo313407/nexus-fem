@@ -54,7 +54,7 @@ ctest --test-dir build --output-on-failure
 cmake --install build --prefix install/nexus-sdk
 ```
 
-For CUDA-enabled builds (when MFEM is built with CUDA), pass `-DCMAKE_CUDA_COMPILER=$(which nvcc)` and `-DCMAKE_CUDA_ARCHITECTURES=<arch>` (e.g. `89-real`, `90-real`, or `120-real`).
+For CUDA-enabled builds (when MFEM is built with CUDA), pass `-DCMAKE_CUDA_COMPILER=$(which nvcc)` and `-DCMAKE_CUDA_ARCHITECTURES=<arch>` (e.g. `89-real`, `90-real`, or `120-real`). Optional upstream MFEM example/miniapp reference tests are enabled automatically if `-DNEXUS_MFEM_SOURCE_ROOT=/path/to/mfem-4.9` is provided and skipped cleanly otherwise.
 
 ---
 

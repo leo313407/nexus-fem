@@ -1037,7 +1037,6 @@ visualization:
   enabled: false
 output:
   directory: output/pwr_inlet_cooling_n100_restart_cuda
-    \u590D\u6D4B/runs/verify/ap1000-transB-n100-cuda-dt0.02-restart/solution"
   metrics: metrics.json
   file_visualization:
     enabled: false
@@ -1050,5 +1049,4 @@ time:
   max_steps: 100
   output_interval: 1
   checkpoint_interval: 0
-  restart_from: output/pwr_inlet_cooling_n100_cuda/checkpoints/step_000050
-    \u7248\u590D\u6D4B/runs/verify/ap1000-transB-n100-cuda-dt0.02/checkpoints/step-00000050"
+  restart_from: output/pwr_inlet_cooling_n100_cuda/checkpoints/step-00000050

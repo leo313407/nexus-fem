@@ -202,7 +202,6 @@ visualization:
   enabled: false
 output:
   directory: output/darcy_strong_n100_newton_cuda
-    \u590D\u6D4B/runs/darcy_strong/darcy-g1-n100-newton-cuda/solution"
   metrics: metrics.json
   file_visualization:
     enabled: false

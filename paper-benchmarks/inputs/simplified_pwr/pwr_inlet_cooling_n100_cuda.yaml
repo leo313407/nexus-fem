@@ -1037,7 +1037,6 @@ visualization:
   enabled: false
 output:
   directory: output/pwr_inlet_cooling_n100_cuda
-    \u590D\u6D4B/runs/verify/ap1000-transB-n100-cuda-dt0.02/solution"
   metrics: metrics.json
   file_visualization:
     enabled: false
@@ -1051,4 +1050,3 @@ time:
   output_interval: 1
   checkpoint_interval: 50
   checkpoint_directory: output/pwr_inlet_cooling_n100_cuda/checkpoints
-    \u7EC8\u7248\u590D\u6D4B/runs/verify/ap1000-transB-n100-cuda-dt0.02/checkpoints"

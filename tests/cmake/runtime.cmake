@@ -138,14 +138,16 @@
     set_tests_properties(nexus_qualification_vtk_parallel_mpi2 PROPERTIES
         LABELS "qualification;mpi;visualization;vtk;transient" TIMEOUT 60 RUN_SERIAL TRUE)
 
-    add_test(NAME nexus_qualification_command_line
-        COMMAND "${CMAKE_COMMAND}"
-            -DNEXUS=$<TARGET_FILE:nexus>
-            -DCASE=${CMAKE_CURRENT_SOURCE_DIR}/modules/heat_transfer/tests/transient-thermal-mms.yaml
-            -DMFEM_MESH=${NEXUS_MFEM_SOURCE_ROOT}/data/inline-quad.mesh
-            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/system/check_command_line.cmake")
-    set_tests_properties(nexus_qualification_command_line PROPERTIES
-        LABELS "qualification;platform;cli" TIMEOUT 30)
+    if(EXISTS "${NEXUS_MFEM_SOURCE_ROOT}/data/inline-quad.mesh")
+        add_test(NAME nexus_qualification_command_line
+            COMMAND "${CMAKE_COMMAND}"
+                -DNEXUS=$<TARGET_FILE:nexus>
+                -DCASE=${CMAKE_CURRENT_SOURCE_DIR}/modules/heat_transfer/tests/transient-thermal-mms.yaml
+                -DMFEM_MESH=${NEXUS_MFEM_SOURCE_ROOT}/data/inline-quad.mesh
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/system/check_command_line.cmake")
+        set_tests_properties(nexus_qualification_command_line PROPERTIES
+            LABELS "qualification;platform;cli" TIMEOUT 30)
+    endif()
 
     add_test(NAME nexus_qualification_checkpoint_restart_mpi2
         COMMAND "${CMAKE_COMMAND}"
@@ -402,34 +404,36 @@
         set_tests_properties(nexus_navier_cpu_cuda_consistency PROPERTIES
             LABELS "transient;navier;cpu;cuda;consistency" TIMEOUT 120)
 
-        add_test(NAME nexus_qualification_navier_long_cpu_cuda
-            COMMAND "${CMAKE_COMMAND}"
-                -DNEXUS=$<TARGET_FILE:nexus_navier_mms>
-                -DCASE=${CMAKE_CURRENT_SOURCE_DIR}/modules/navier_stokes/tests/navier-mms-long.yaml
-                -DOUTPUT=${TEST_OUTPUT}/qualification-navier-long-cpu-cuda
-                -DMODE=navier_long
-                -DFINAL_TIME=0.1 -DDT=0.001 -DMAX_STEPS=100
-                -DMPIEXEC=${MPIEXEC_EXECUTABLE}
-                -DMPIEXEC_NUMPROC_FLAG=${MPIEXEC_NUMPROC_FLAG}
-                -DREFERENCE=$<TARGET_FILE:nexus_mfem_navier_reference>
-                -DREFERENCE_WORKING_DIRECTORY=${NEXUS_MFEM_SOURCE_ROOT}/miniapps/fluids/navier
-                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/system/check_cpu_cuda.cmake")
-        set_tests_properties(nexus_qualification_navier_long_cpu_cuda PROPERTIES
-            LABELS "qualification;navier;cpu;cuda;consistency;long;reference" TIMEOUT 240
-            RUN_SERIAL TRUE)
+        if(EXISTS "${NEXUS_MFEM_SOURCE_ROOT}/miniapps/fluids/navier")
+            add_test(NAME nexus_qualification_navier_long_cpu_cuda
+                COMMAND "${CMAKE_COMMAND}"
+                    -DNEXUS=$<TARGET_FILE:nexus_navier_mms>
+                    -DCASE=${CMAKE_CURRENT_SOURCE_DIR}/modules/navier_stokes/tests/navier-mms-long.yaml
+                    -DOUTPUT=${TEST_OUTPUT}/qualification-navier-long-cpu-cuda
+                    -DMODE=navier_long
+                    -DFINAL_TIME=0.1 -DDT=0.001 -DMAX_STEPS=100
+                    -DMPIEXEC=${MPIEXEC_EXECUTABLE}
+                    -DMPIEXEC_NUMPROC_FLAG=${MPIEXEC_NUMPROC_FLAG}
+                    -DREFERENCE=$<TARGET_FILE:nexus_mfem_navier_reference>
+                    -DREFERENCE_WORKING_DIRECTORY=${NEXUS_MFEM_SOURCE_ROOT}/miniapps/fluids/navier
+                    -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/system/check_cpu_cuda.cmake")
+            set_tests_properties(nexus_qualification_navier_long_cpu_cuda PROPERTIES
+                LABELS "qualification;navier;cpu;cuda;consistency;long;reference" TIMEOUT 240
+                RUN_SERIAL TRUE)
 
-        add_test(NAME nexus_qualification_navier_convergence
-            COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/system/check_navier_convergence.sh"
-                $<TARGET_FILE:nexus_navier_mms>
-                $<TARGET_FILE:nexus_mfem_navier_reference>
-                "${CMAKE_CURRENT_SOURCE_DIR}/modules/navier_stokes/tests/navier-mms-spatial.yaml"
-                "${CMAKE_CURRENT_SOURCE_DIR}/modules/navier_stokes/tests/navier-mms-long.yaml"
-                "${MPIEXEC_EXECUTABLE}"
-                "${NEXUS_MFEM_SOURCE_ROOT}/miniapps/fluids/navier"
-                "${TEST_OUTPUT}/qualification-navier-convergence")
-        set_tests_properties(nexus_qualification_navier_convergence PROPERTIES
-            LABELS "qualification;navier;cpu;cuda;convergence;spatial;temporal;reference"
-            TIMEOUT 900 RUN_SERIAL TRUE)
+            add_test(NAME nexus_qualification_navier_convergence
+                COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/system/check_navier_convergence.sh"
+                    $<TARGET_FILE:nexus_navier_mms>
+                    $<TARGET_FILE:nexus_mfem_navier_reference>
+                    "${CMAKE_CURRENT_SOURCE_DIR}/modules/navier_stokes/tests/navier-mms-spatial.yaml"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/modules/navier_stokes/tests/navier-mms-long.yaml"
+                    "${MPIEXEC_EXECUTABLE}"
+                    "${NEXUS_MFEM_SOURCE_ROOT}/miniapps/fluids/navier"
+                    "${TEST_OUTPUT}/qualification-navier-convergence")
+            set_tests_properties(nexus_qualification_navier_convergence PROPERTIES
+                LABELS "qualification;navier;cpu;cuda;convergence;spatial;temporal;reference"
+                TIMEOUT 900 RUN_SERIAL TRUE)
+        endif()
 
         add_test(NAME nexus_qualification_navier_cpu_rank_consistency
             COMMAND "${CMAKE_COMMAND}"

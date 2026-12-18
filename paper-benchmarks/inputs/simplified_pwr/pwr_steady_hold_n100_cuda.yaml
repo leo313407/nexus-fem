@@ -1035,7 +1035,6 @@ visualization:
   enabled: false
 output:
   directory: output/pwr_steady_hold_n100_cuda
-    \u590D\u6D4B/runs/verify/ap1000-hold-n100-cuda/solution"
   metrics: metrics.json
   file_visualization:
     enabled: false

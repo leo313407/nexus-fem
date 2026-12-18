@@ -1,6 +1,8 @@
 #!/usr/bin/python3
 """Independent 2D cell-centered FV/FD reference solver (SciPy) for AP1000 Option A.
 STRICTLY for cross-discretization correctness validation (NEVER speed comparison)."""
+import argparse
+import csv
 import json
 import time
 from pathlib import Path
@@ -79,7 +81,7 @@ def unpack(U, nx, ny):
             U[4*n:5*n].reshape(ny, nx))
 
 
-def residual(U, nx, ny, dt=None, U_prev=None, dSa_ext=0.0, T_in=T_IN0):
+def residual(U, nx, ny, dt=None, U_prev=None, dSa_ext=0.0, T_in=T_IN0, lateral=False):
     dx, dz = LX / nx, LY / ny
     phi, C, p, Ts, Tf = unpack(U, nx, ny)
     D = nuc_D(Ts, Tf)
@@ -106,18 +108,20 @@ def residual(U, nx, ny, dt=None, U_prev=None, dSa_ext=0.0, T_in=T_IN0):
     # 2. Precursor
     R_C = LAM * C - BETA * nuSf * phi
 
-    # 3. Pressure & face mass fluxes
+    # 3. Quasi-steady pressure & face mass fluxes (strictly axial G = (0, Gz) by default;
+    #    pass --lateral to include lateral buoyancy crossflow Gx for sensitivity testing)
     k_p = EPS * EPS / W_RES
     rf = rho_f(Tf)
-    Gx = -k_p * (p[:, 1:] - p[:, :-1]) / dx
+    Gx = -k_p * (p[:, 1:] - p[:, :-1]) / dx if lateral else None
     rf_z = 0.5 * (rf[:-1, :] + rf[1:, :])
     Gz = k_p * (rf_z * GRAV - (p[1:, :] - p[:-1, :]) / dz)
     Gz_in = EPS * rho_f(T_in) * U_IN
     rf_top = rf[-1, :]
     Gz_top = k_p * (rf_top * GRAV - (P_OUT - p[-1, :]) / (0.5 * dz))
     R_p = np.zeros_like(p)
-    R_p[:, :-1] += Gx / dx
-    R_p[:, 1:] -= Gx / dx
+    if lateral:
+        R_p[:, :-1] += Gx / dx
+        R_p[:, 1:] -= Gx / dx
     R_p[:-1, :] += Gz / dz
     R_p[1:, :] -= Gz / dz
     R_p[0, :] -= Gz_in / dz
@@ -143,14 +147,18 @@ def residual(U, nx, ny, dt=None, U_prev=None, dSa_ext=0.0, T_in=T_IN0):
     qfz = -kfz * (Tf[1:, :] - Tf[:-1, :]) / dz
     hf = h_f(Tf)
     # Upwind enthalpy flux
-    Hx = np.where(Gx >= 0, Gx * hf[:, :-1], Gx * hf[:, 1:])
     Hz = np.where(Gz >= 0, Gz * hf[:-1, :], Gz * hf[1:, :])
     H_in = Gz_in * h_f(T_in)
     H_top = Gz_top * hf[-1, :]
     q_in_cond = -kf_a[0, :] * (Tf[0, :] - T_in) / (0.5 * dz)
     R_Tf = -H_EXCH * (Ts - Tf)
-    R_Tf[:, :-1] += (qfx + Hx) / dx
-    R_Tf[:, 1:] -= (qfx + Hx) / dx
+    if lateral:
+        Hx = np.where(Gx >= 0, Gx * hf[:, :-1], Gx * hf[:, 1:])
+        R_Tf[:, :-1] += (qfx + Hx) / dx
+        R_Tf[:, 1:] -= (qfx + Hx) / dx
+    else:
+        R_Tf[:, :-1] += qfx / dx
+        R_Tf[:, 1:] -= qfx / dx
     R_Tf[:-1, :] += (qfz + Hz) / dz
     R_Tf[1:, :] -= (qfz + Hz) / dz
     R_Tf[0, :] -= (q_in_cond + H_in) / dz
@@ -166,10 +174,10 @@ def residual(U, nx, ny, dt=None, U_prev=None, dSa_ext=0.0, T_in=T_IN0):
     return np.concatenate([R_phi.ravel(), R_C.ravel(), R_p.ravel(), R_Ts.ravel(), R_Tf.ravel()])
 
 
-def build_colored_jacobian(U, nx, ny, dt=None, U_prev=None, dSa_ext=0.0, T_in=T_IN0):
-    """Exact 5-point stencil colored finite-difference Jacobian across all 5 fields (25 colors)."""
+def build_colored_jacobian(U, nx, ny, dt=None, U_prev=None, dSa_ext=0.0, T_in=T_IN0, lateral=False):
+    """Exact 5-point stencil colored finite-difference Jacobian across all 5 fields (45 colors)."""
     n_cell = nx * ny
-    R0 = residual(U, nx, ny, dt, U_prev, dSa_ext, T_in)
+    R0 = residual(U, nx, ny, dt, U_prev, dSa_ext, T_in, lateral=lateral)
     scales = np.array([1e18, 1e17, 1e6, 100.0, 100.0])
     rows_all, cols_all, vals_all = [], [], []
     ii, jj = np.meshgrid(np.arange(ny), np.arange(nx), indexing="ij")
@@ -182,7 +190,7 @@ def build_colored_jacobian(U, nx, ny, dt=None, U_prev=None, dSa_ext=0.0, T_in=T_
             idx_c = f_col * n_cell + np.where(mask)[0]
             U_p = U.copy()
             U_p[idx_c] += eps_col
-            dR = (residual(U_p, nx, ny, dt, U_prev, dSa_ext, T_in) - R0) / eps_col
+            dR = (residual(U_p, nx, ny, dt, U_prev, dSa_ext, T_in, lateral=lateral) - R0) / eps_col
             iy, ix = np.where(mask.reshape(ny, nx))
             col_cells = iy * nx + ix
             cols = f_col * n_cell + col_cells
@@ -203,16 +211,18 @@ def build_colored_jacobian(U, nx, ny, dt=None, U_prev=None, dSa_ext=0.0, T_in=T_
     return R0, sp.csc_matrix((np.concatenate(vals_all), (np.concatenate(rows_all), np.concatenate(cols_all))), shape=(5 * n_cell, 5 * n_cell))
 
 
-def solve_newton(U0, nx, ny, dt=None, U_prev=None, dSa_ext=0.0, T_in=T_IN0, max_it=25):
+def solve_newton(U0, nx, ny, dt=None, U_prev=None, dSa_ext=0.0, T_in=T_IN0, max_it=12, lateral=False):
     U = U0.copy()
     n_cell = nx * ny
     rscales = np.repeat(np.array([1e18, 1e16, 1e3, 1e8, 1e8]), n_cell)
+    uscales = np.repeat(np.array([1e18, 1e17, 1e7, 1e3, 1e3]), n_cell)
     for it in range(max_it):
-        R, J = build_colored_jacobian(U, nx, ny, dt, U_prev, dSa_ext, T_in)
-        rnorm = np.linalg.norm(R / rscales)
+        R, J = build_colored_jacobian(U, nx, ny, dt, U_prev, dSa_ext, T_in, lateral=lateral)
+        rnorm = float(np.linalg.norm(R / rscales))
         if rnorm < 1e-9:
-            return U, it, float(rnorm)
+            return U, it, rnorm
         dU = spla.spsolve(J, -R)
+        step_rel = float(np.linalg.norm(dU / uscales) / max(1.0, np.linalg.norm(U / uscales)))
         alpha = 1.0
         for _ in range(16):
             U_try = U + alpha * dU
@@ -220,14 +230,17 @@ def solve_newton(U0, nx, ny, dt=None, U_prev=None, dSa_ext=0.0, T_in=T_IN0, max_
             if (np.min(phi_t) > 0.0 and np.min(C_t) > 0.0 and
                     np.min(Ts_t) > 523.15 and np.max(Ts_t) < 2773.15 and
                     np.min(Tf_t) > 523.15 and np.max(Tf_t) < 673.15):
-                R_try = residual(U_try, nx, ny, dt, U_prev, dSa_ext, T_in)
+                R_try = residual(U_try, nx, ny, dt, U_prev, dSa_ext, T_in, lateral=lateral)
                 if np.linalg.norm(R_try / rscales) < rnorm or rnorm < 1e-6:
                     U = U_try
                     break
             alpha *= 0.5
         else:
             raise RuntimeError(f"SciPy FV Newton line search stalled at it={it}, rnorm={rnorm:.3e}")
-    R_fin = residual(U, nx, ny, dt, U_prev, dSa_ext, T_in)
+        if step_rel < 1e-10 and rnorm < 1e-4:
+            R_fin = residual(U, nx, ny, dt, U_prev, dSa_ext, T_in, lateral=lateral)
+            return U, it + 1, float(np.linalg.norm(R_fin / rscales))
+    R_fin = residual(U, nx, ny, dt, U_prev, dSa_ext, T_in, lateral=lateral)
     return U, max_it, float(np.linalg.norm(R_fin / rscales))
 
 
@@ -250,7 +263,7 @@ def prolongate_2x(U_c, nx_c, ny_c):
     return np.concatenate(parts)
 
 
-def solve_steady(nx, ny, U_init=None):
+def solve_steady(nx, ny, U_init=None, lateral=False):
     if U_init is None:
         n_cell = nx * ny
         U = np.concatenate([
@@ -261,12 +274,9 @@ def solve_steady(nx, ny, U_init=None):
             np.full(n_cell, 578.0),
         ])
         for dt_ptc in (0.02, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0):
-            U, _, _ = solve_newton(U, nx, ny, dt=dt_ptc, U_prev=U)
-        return solve_newton(U, nx, ny)
-    U = U_init.copy()
-    for dt_ptc in (0.5, 5.0):
-        U, _, _ = solve_newton(U, nx, ny, dt=dt_ptc, U_prev=U)
-    return solve_newton(U, nx, ny)
+            U, _, _ = solve_newton(U, nx, ny, dt=dt_ptc, U_prev=U, max_it=10, lateral=lateral)
+        return solve_newton(U, nx, ny, max_it=12, lateral=lateral)
+    return solve_newton(U_init, nx, ny, max_it=12, lateral=lateral)
 
 
 def summarize_state(U, nx, ny):
@@ -292,15 +302,21 @@ def summarize_state(U, nx, ny):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Independent SciPy FV reference solver for the 2D simplified PWR benchmark.")
+    parser.add_argument("--lateral", action="store_true", help="Enable lateral buoyancy crossflow Gx for 2D flow sensitivity (default: strictly axial Gx=0 matching NEXUS).")
+    args = parser.parse_args()
+
     t_start = time.perf_counter()
-    summary = {"steady": {}, "transients": {}}
+    data_dir = WORK / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    summary = {"flow_model": "2d_lateral_Gx" if args.lateral else "axial_only_Gx_eq_0", "steady": {}, "transients": {}}
     traj_rows = []
     U100_steady = None
 
     U_prev_ss = None
     for n in (50, 100, 200):
         U0 = prolongate_2x(U_prev_ss, n // 2, n // 2) if U_prev_ss is not None else None
-        U_ss, its, rn = solve_steady(n, n, U_init=U0)
+        U_ss, its, rn = solve_steady(n, n, U_init=U0, lateral=args.lateral)
         U_prev_ss = U_ss
         st = summarize_state(U_ss, n, n)
         st.update(newton_iters=its, rel_res=rn)
@@ -308,7 +324,7 @@ def main():
         if n == 100:
             U100_steady = U_ss.copy()
             phi_s, _, p_s, Ts_s, Tf_s = unpack(U_ss, n, n)
-            np.savez_compressed(WORK / "data/scipy_fv100_steady.npz", phi=phi_s, p=p_s, Ts=Ts_s, Tf=Tf_s)
+            np.savez_compressed(data_dir / "scipy_fv100_steady.npz", phi=phi_s, p=p_s, Ts=Ts_s, Tf=Tf_s)
         print(f"SciPy FV steady n={n}: q_avg={st['q_avg_MW_m3']:.3f} MW/m3, Ts_max={st['Ts_max_C']:.2f} C, Tf_out={st['Tf_out_C']:.2f} C, its={its}, res={rn:.2e}", flush=True)
 
     # Transients A & B on n=100, dt=0.02s
@@ -322,18 +338,17 @@ def main():
             t = k * dt
             dSa = (-0.00913 * min(t / 0.2, 1.0)) if mode == "A" else 0.0
             Tin = (563.15 - 10.0 * min(t / 0.5, 1.0)) if mode == "B" else T_IN0
-            U, _, _ = solve_newton(U, 100, 100, dt=dt, U_prev=U, dSa_ext=dSa, T_in=Tin)
+            U, _, _ = solve_newton(U, 100, 100, dt=dt, U_prev=U, dSa_ext=dSa, T_in=Tin, max_it=10, lateral=args.lateral)
             st = summarize_state(U, 100, 100)
             traj_rows.append({"mode": label, "time": round(t, 6), **st})
         summary["transients"][label] = traj_rows[-1]
         print(f"SciPy FV {label} t=2.0s: P={traj_rows[-1]['power_MW_per_m']:.3f} MW/m, Ts_mean={traj_rows[-1]['Ts_mean_C']:.3f} C, Tf_out={traj_rows[-1]['Tf_out_C']:.3f} C", flush=True)
 
-    import csv
-    with (WORK / "data/scipy_transients.csv").open("w", newline="") as f:
+    with (data_dir / "scipy_transients.csv").open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(traj_rows[0].keys()))
         w.writeheader()
         w.writerows(traj_rows)
-    (WORK / "data/scipy_cross_validation.json").write_text(json.dumps(summary, indent=2) + "\n")
+    (data_dir / "scipy_cross_validation.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(f"Done SciPy reference in {time.perf_counter() - t_start:.1f}s")
 
 

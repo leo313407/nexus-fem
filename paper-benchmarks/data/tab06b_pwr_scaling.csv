@@ -1,7 +1,7 @@
 mesh,primary_dofs,configuration,repeats_note,wall_s,solve_s,newton_iters,linear_iters,rss_mib,gpu_mib
 50x50,12904,"CPU 1c, ILU(1)+RCM, const",n=6,1.215,0.620,5,195,426.8,—
 50x50,12904,"CPU 16c MPI, ILU(1)+RCM, const",n=6,1.475,0.574,5,1092,375.5,—
-50x50,12904,"CUDA 1x GPU, ILU(0), const",n=6,2.020,1.205,5,306,728.0,—
+50x50,12904,"CUDA 1x GPU, ILU(0), const",n=6,2.020,1.205,5,306,728.0,794
 100x100,50804,"CPU 1c, ILU(1)+RCM, const",n=6,5.680,4.942,5,358,565.4,—
 100x100,50804,"CPU 16c MPI, ILU(1)+RCM, const",n=6,3.950,2.826,5,1604,383.2,—
 100x100,50804,"CUDA 1x GPU, ILU(0), const",n=6,4.860,3.853,5,577,813.2,958
@@ -13,4 +13,4 @@ mesh,primary_dofs,configuration,repeats_note,wall_s,solve_s,newton_iters,linear_
 400x400,803204,"CPU 1c, ILU(1)+RCM, const","n=1 anchor, maxit=5000",590.150,586.193,5,1766,5072.1,—
 400x400,803204,"CPU 16c MPI, ILU(1)+RCM, const","n=1 anchor, maxit=5000",200.850,194.747,5,5001,594.1,—
 400x400,803204,"CUDA 1x GPU, ILU(0), const",n=6,96.250,93.324,5,3257,2646.2,4638
-400x400,803204,"CUDA 1x GPU, ILU(0), Eisenstat--Walker",n=1 ablation,33.840,30.796,9,767,2659.3,4638
+400x400,803204,"CUDA 1x GPU, ILU(0), Eisenstat--Walker",n=6 (CV=0.26%),31.385,28.542,9,767,2689.1,4638

@@ -955,7 +955,6 @@ visualization:
   enabled: false
 output:
   directory: output/pwr_steady_n100_anderson_cpu
-    \u590D\u6D4B/runs/verify/ap1000-steady-n100-cpu-anderson/solution"
   metrics: metrics.json
   file_visualization:
     enabled: false
