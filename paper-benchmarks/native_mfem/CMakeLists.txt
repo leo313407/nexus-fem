@@ -40,3 +40,10 @@ target_include_directories(native_mfem_heat PRIVATE ${MPI_CXX_INCLUDE_DIRS} /usr
 target_link_libraries(native_mfem_heat PRIVATE mfem MPI::MPI_CXX CUDA::cudart)
 target_compile_options(native_mfem_heat PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--extended-lambda>)
 set_target_properties(native_mfem_heat PROPERTIES CUDA_ARCHITECTURES 120-real)
+
+add_executable(native_mfem_fielddiff native_mfem_fielddiff.cpp)
+set_source_files_properties(native_mfem_fielddiff.cpp PROPERTIES LANGUAGE CUDA)
+target_include_directories(native_mfem_fielddiff PRIVATE ${MPI_CXX_INCLUDE_DIRS} /usr/local/mpich/include)
+target_link_libraries(native_mfem_fielddiff PRIVATE mfem MPI::MPI_CXX CUDA::cudart)
+target_compile_options(native_mfem_fielddiff PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--extended-lambda>)
+set_target_properties(native_mfem_fielddiff PROPERTIES CUDA_ARCHITECTURES 120-real)

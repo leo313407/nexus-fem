@@ -301,9 +301,33 @@ def summarize_state(U, nx, ny):
     }
 
 
+def solve_steady_chord(nx, ny, U_init, lateral=False, max_it=15):
+    """Chord-Newton steady solver using reused sparse LU (recommended for 400x400)."""
+    n_cell = nx * ny
+    U = U_init.copy()
+    rscales = np.repeat(np.array([1e18, 1e16, 1e3, 1e8, 1e8]), n_cell)
+    uscales = np.repeat(np.array([1e18, 1e17, 1e7, 1e3, 1e3]), n_cell)
+    lu = None
+    step_rel = 1.0
+    rnorm = 0.0
+    for it in range(max_it):
+        R = residual(U, nx, ny, lateral=lateral)
+        rnorm = float(np.linalg.norm(R / rscales))
+        if rnorm < 1e-9 or (step_rel < 1e-10 and rnorm < 1e-4):
+            return U, it, rnorm
+        if lu is None or it == 1:
+            _, J = build_colored_jacobian(U, nx, ny, lateral=lateral)
+            lu = spla.splu(J)
+        dU = lu.solve(-R)
+        step_rel = float(np.linalg.norm(dU / uscales) / max(1.0, np.linalg.norm(U / uscales)))
+        U = U + dU
+    return U, max_it, rnorm
+
+
 def main():
     parser = argparse.ArgumentParser(description="Independent SciPy FV reference solver for the 2D simplified PWR benchmark.")
     parser.add_argument("--lateral", action="store_true", help="Enable lateral buoyancy crossflow Gx for 2D flow sensitivity (default: strictly axial Gx=0 matching NEXUS).")
+    parser.add_argument("--n400", action="store_true", help="Also solve 400x400 steady state via chord-Newton splu (~8.5 min, ~8 GiB RAM).")
     args = parser.parse_args()
 
     t_start = time.perf_counter()
@@ -314,9 +338,13 @@ def main():
     U100_steady = None
 
     U_prev_ss = None
-    for n in (50, 100, 200):
+    meshes = (50, 100, 200, 400) if args.n400 else (50, 100, 200)
+    for n in meshes:
         U0 = prolongate_2x(U_prev_ss, n // 2, n // 2) if U_prev_ss is not None else None
-        U_ss, its, rn = solve_steady(n, n, U_init=U0, lateral=args.lateral)
+        if n == 400:
+            U_ss, its, rn = solve_steady_chord(n, n, U0, lateral=args.lateral)
+        else:
+            U_ss, its, rn = solve_steady(n, n, U_init=U0, lateral=args.lateral)
         U_prev_ss = U_ss
         st = summarize_state(U_ss, n, n)
         st.update(newton_iters=its, rel_res=rn)

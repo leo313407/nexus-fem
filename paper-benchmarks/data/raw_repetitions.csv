@@ -746,9 +746,9 @@ darcy_strong_strategies,darcy-g1-n100-picard-cuda,cuda,1,3,3.45,0.052703855,0,2.
 darcy_strong_strategies,darcy-g1-n100-picard-cuda,cuda,1,4,3.53,0.056539935,0,2.587740477,794.16,
 darcy_strong_strategies,darcy-g1-n100-picard-cuda,cuda,1,5,3.44,0.050522611,0,2.489756139,794.42,
 darcy_strong_strategies,darcy-g1-n100-picard-cuda,cuda,1,6,3.64,0.052149349,0,2.631736608,794.82,
-pwr_mesh_scaling,pwr-scale-n400-cuda-ilu0-ew,cuda,1,1,31.31,1.342951,0.0,28.486749,2662.3,4638
-pwr_mesh_scaling,pwr-scale-n400-cuda-ilu0-ew,cuda,1,2,31.32,1.344566,0.0,28.48805,2646.7,4638
-pwr_mesh_scaling,pwr-scale-n400-cuda-ilu0-ew,cuda,1,3,31.46,1.378756,0.0,28.586287,2674.0,4638
-pwr_mesh_scaling,pwr-scale-n400-cuda-ilu0-ew,cuda,1,4,31.52,1.376201,0.0,28.675179,2689.1,4638
-pwr_mesh_scaling,pwr-scale-n400-cuda-ilu0-ew,cuda,1,5,31.39,1.348464,0.0,28.525838,2666.1,4638
-pwr_mesh_scaling,pwr-scale-n400-cuda-ilu0-ew,cuda,1,6,31.38,1.347075,0.0,28.558965,2669.9,4638
+pwr_mesh_scaling,pwr-scale-n400-cuda-ilu0-ew,cuda,1,1,31.31,1.342951,0.0,28.486749,2662.3,
+pwr_mesh_scaling,pwr-scale-n400-cuda-ilu0-ew,cuda,1,2,31.32,1.344566,0.0,28.48805,2646.7,
+pwr_mesh_scaling,pwr-scale-n400-cuda-ilu0-ew,cuda,1,3,31.46,1.378756,0.0,28.586287,2674.0,
+pwr_mesh_scaling,pwr-scale-n400-cuda-ilu0-ew,cuda,1,4,31.52,1.376201,0.0,28.675179,2689.1,
+pwr_mesh_scaling,pwr-scale-n400-cuda-ilu0-ew,cuda,1,5,31.39,1.348464,0.0,28.525838,2666.1,
+pwr_mesh_scaling,pwr-scale-n400-cuda-ilu0-ew,cuda,1,6,31.38,1.347075,0.0,28.558965,2669.9,

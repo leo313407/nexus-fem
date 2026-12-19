@@ -1,6 +1,6 @@
 # NEXUS
 
-**Declarative physics authoring, automatic analytical linearization, and portable CPU/GPU execution for coupled multiphysics finite elements.**
+**Declarative multiphysics finite elements with consistent analytical linearization and portable CPU/GPU execution.**
 
 NEXUS is an open-source, general-purpose C++17/CUDA finite-element multiphysics framework built on [MFEM](https://mfem.org), [hypre](https://github.com/hypre-space/hypre), and MPI. It enforces a strict four-layer separation between:
 
@@ -92,4 +92,4 @@ Licensed under the BSD-3-Clause License. See [`LICENSE`](LICENSE).
 
 If you use NEXUS in your research, please cite the accompanying *Computer Physics Communications* paper:
 
-> J. Sun and Z. Li, *NEXUS: Declarative physics authoring, automatic analytical linearization, and portable CPU/GPU execution for coupled multiphysics finite elements*, Computer Physics Communications (submitted, 2026).
+> J. Sun, Z. Li, and P. Shen, *NEXUS: Declarative multiphysics finite elements with consistent analytical linearization and portable CPU/GPU execution*, Computer Physics Communications (submitted, 2026).

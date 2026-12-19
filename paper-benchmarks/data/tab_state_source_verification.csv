@@ -4,12 +4,18 @@ cpu,Current,Snapshot,kT*dT,1.316e-11,6.710e-02,1.569e-02,40.8467552279
 cpu,Current,Accepted,kT*dT,1.316e-11,6.710e-02,1.569e-02,40.8467552279
 cpu,Snapshot,Current,kp*dp,1.309e-11,1.665e-02,6.614e-02,43.2838718027
 cpu,Accepted,Accepted,0,1.330e-11,7.706e-02,1.330e-11,40.4980033091
-cpu,Current,Accepted(p=2.5e5),kT*dT (shifted p),6.845e-12,res_shift=0.9936,,
-cpu,Accepted(T=450),Accepted(p=1.5e5),0 (shifted T),2.123e-12,res_shift=0.4599,,
+cpu,Current,Accepted(p=2.5e5),kT*dT (shifted p),6.845e-12,diff_norm=0.999199,,
+cpu,Accepted(T=450),Accepted(p=1.5e5),0 (shifted T),2.123e-12,diff_norm=0.458121,,
+cpu,Current (staggered),Snapshot(p* != p_acc),kT*dT (reads p*),4.809e-14,swapped_acc=0.0741,p_diff=0.3469,
+cpu,Current (staggered),Accepted(p_acc != p*),kT*dT (reads p_acc),1.181e-14,swapped_snap=0.0786,p_diff=0.3469,
+cpu,Current (Picard 5 swp),Snapshot(p_fin != p1 != p_acc),nonlinear res at p_fin,1.264e-14,stale_p1=0.0151,if_acc=0.0726,rollback_diff=0.0e+00
 cuda,Current,Current,kT*dT + kp*dp,1.287e-11,1.287e-11,7.961e-02,43.7817819735
 cuda,Current,Snapshot,kT*dT,1.288e-11,6.710e-02,1.569e-02,40.8467552279
 cuda,Current,Accepted,kT*dT,1.288e-11,6.710e-02,1.569e-02,40.8467552279
 cuda,Snapshot,Current,kp*dp,1.303e-11,1.665e-02,6.614e-02,43.2838718027
 cuda,Accepted,Accepted,0,1.316e-11,7.706e-02,1.316e-11,40.4980033091
-cuda,Current,Accepted(p=2.5e5),kT*dT (shifted p),8.839e-12,res_shift=0.9936,,
-cuda,Accepted(T=450),Accepted(p=1.5e5),0 (shifted T),1.170e-12,res_shift=0.4599,,
+cuda,Current,Accepted(p=2.5e5),kT*dT (shifted p),8.839e-12,diff_norm=0.999199,,
+cuda,Accepted(T=450),Accepted(p=1.5e5),0 (shifted T),1.170e-12,diff_norm=0.458121,,
+cuda,Current (staggered),Snapshot(p* != p_acc),kT*dT (reads p*),4.663e-14,swapped_acc=0.0741,p_diff=0.3469,
+cuda,Current (staggered),Accepted(p_acc != p*),kT*dT (reads p_acc),1.268e-14,swapped_snap=0.0786,p_diff=0.3469,
+cuda,Current (Picard 5 swp),Snapshot(p_fin != p1 != p_acc),nonlinear res at p_fin,1.686e-14,stale_p1=0.0151,if_acc=0.0726,rollback_diff=0.0e+00

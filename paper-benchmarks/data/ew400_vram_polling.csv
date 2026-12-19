@@ -1,0 +1,7 @@
+case_id,device,ranks,repeat,polled_wall_s,polled_solve_s,newton_iters,linear_iters,max_rss_mib,gpu_peak_mib,gpu_samples,clean_gpu
+pwr-scale-n400-cuda-ilu0-ew,cuda,1,1,33.39,30.367856,9,767,2672.2,4638.0,146,True
+pwr-scale-n400-cuda-ilu0-ew,cuda,1,2,33.6,30.617479,9,767,2724.7,4638.0,147,True
+pwr-scale-n400-cuda-ilu0-ew,cuda,1,3,33.36,30.38935,9,767,2672.3,4638.0,146,True
+pwr-scale-n400-cuda-ilu0-ew,cuda,1,4,33.5,30.480859,9,767,2683.0,4638.0,147,True
+pwr-scale-n400-cuda-ilu0-ew,cuda,1,5,33.12,30.106983,9,767,2665.3,4638.0,145,True
+pwr-scale-n400-cuda-ilu0-ew,cuda,1,6,32.53,29.525418,9,767,2646.3,4638.0,143,True
