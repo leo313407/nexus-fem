@@ -309,19 +309,24 @@ def solve_steady_chord(nx, ny, U_init, lateral=False, max_it=15):
     uscales = np.repeat(np.array([1e18, 1e17, 1e7, 1e3, 1e3]), n_cell)
     lu = None
     step_rel = 1.0
-    rnorm = 0.0
+    r0 = None
     for it in range(max_it):
         R = residual(U, nx, ny, lateral=lateral)
         rnorm = float(np.linalg.norm(R / rscales))
+        if r0 is None:
+            r0 = rnorm
         if rnorm < 1e-9 or (step_rel < 1e-10 and rnorm < 1e-4):
-            return U, it, rnorm
+            return U, it, rnorm, rnorm / max(r0, 1e-30), True
         if lu is None or it == 1:
             _, J = build_colored_jacobian(U, nx, ny, lateral=lateral)
             lu = spla.splu(J)
         dU = lu.solve(-R)
         step_rel = float(np.linalg.norm(dU / uscales) / max(1.0, np.linalg.norm(U / uscales)))
         U = U + dU
-    return U, max_it, rnorm
+    R_fin = residual(U, nx, ny, lateral=lateral)
+    rnorm_fin = float(np.linalg.norm(R_fin / rscales))
+    converged = bool(rnorm_fin < 1e-9 or (step_rel < 1e-10 and rnorm_fin < 1e-4))
+    return U, max_it, rnorm_fin, rnorm_fin / max(r0, 1e-30), converged
 
 
 def main():
@@ -342,12 +347,16 @@ def main():
     for n in meshes:
         U0 = prolongate_2x(U_prev_ss, n // 2, n // 2) if U_prev_ss is not None else None
         if n == 400:
-            U_ss, its, rn = solve_steady_chord(n, n, U0, lateral=args.lateral)
+            U_ss, its, rn, r_rel, conv = solve_steady_chord(n, n, U0, lateral=args.lateral)
+            if not conv:
+                raise RuntimeError(f"SciPy FV 400x400 did not converge after {its} iterations (scaled_res={rn:.3e})")
         else:
+            r0_n = float(np.linalg.norm(residual(U0, n, n, lateral=args.lateral) / np.repeat(np.array([1e18, 1e16, 1e3, 1e8, 1e8]), n * n))) if U0 is not None else 1.0
             U_ss, its, rn = solve_steady(n, n, U_init=U0, lateral=args.lateral)
+            r_rel = rn / max(r0_n, 1e-30)
         U_prev_ss = U_ss
         st = summarize_state(U_ss, n, n)
-        st.update(newton_iters=its, rel_res=rn)
+        st.update(newton_iters=its, scaled_res=rn, rel_res_to_init=r_rel)
         summary["steady"][f"n{n}"] = st
         if n == 100:
             U100_steady = U_ss.copy()

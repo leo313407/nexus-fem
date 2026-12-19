@@ -1,0 +1,15 @@
+device,check,metric_type,expected_rel_err,contrast_label,contrast_value,state_shift_rel_norm
+cpu,frozen_p_shift_150_to_250kPa,1step_linear_tangent_residual,6.845e-12,residual_diff_rel_norm,0.999199,
+cpu,frozen_T_shift_340_to_450K,1step_linear_tangent_residual,2.123e-12,residual_diff_rel_norm,0.458121,
+cpu,staggered_1step_snapshot,1step_linear_tangent_residual,4.809e-14,swapped_accepted_mismatch,0.074104,0.346903
+cpu,staggered_1step_accepted,1step_linear_tangent_residual,1.181e-14,swapped_snapshot_mismatch,0.078571,0.346903
+cpu,picard_5sweep_snapshot_vs_sw1,nonlinear_final_residual,1.264e-14,stale_same_model_sw1_residual,1.107155e-04,3.446539e-04
+cpu,picard_5sweep_snapshot_vs_accepted,nonlinear_final_residual,1.264e-14,accepted_buffer_residual,0.072593,0.444226
+cpu,picard_unconverged_rollback,restored_field_rel_diff,0.0e+00,exit_code,2,
+cuda,frozen_p_shift_150_to_250kPa,1step_linear_tangent_residual,8.839e-12,residual_diff_rel_norm,0.999199,
+cuda,frozen_T_shift_340_to_450K,1step_linear_tangent_residual,1.170e-12,residual_diff_rel_norm,0.458121,
+cuda,staggered_1step_snapshot,1step_linear_tangent_residual,4.663e-14,swapped_accepted_mismatch,0.074104,0.346903
+cuda,staggered_1step_accepted,1step_linear_tangent_residual,1.268e-14,swapped_snapshot_mismatch,0.078571,0.346903
+cuda,picard_5sweep_snapshot_vs_sw1,nonlinear_final_residual,1.686e-14,stale_same_model_sw1_residual,1.107155e-04,3.446539e-04
+cuda,picard_5sweep_snapshot_vs_accepted,nonlinear_final_residual,1.686e-14,accepted_buffer_residual,0.072593,0.444226
+cuda,picard_unconverged_rollback,restored_field_rel_diff,0.0e+00,exit_code,2,

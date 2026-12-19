@@ -153,23 +153,28 @@ def load_gf(path: pathlib.Path) -> np.ndarray:
     return np.array(vals, dtype=float)
 
 
-def run_step(case_dict: dict, run_dir: pathlib.Path) -> tuple[np.ndarray, np.ndarray]:
+def run_step(case_dict: dict, run_dir: pathlib.Path, expected_rc: int = 0) -> tuple[np.ndarray, np.ndarray, dict]:
+    sol_dir = run_dir / "solution"
+    if sol_dir.exists():
+        shutil.rmtree(sol_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     case_path = run_dir / "case.yaml"
     case_path.write_text(yaml.safe_dump(case_dict, sort_keys=False))
-    sol_dir = run_dir / "solution"
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
     ld = "/usr/local/mpich/lib:/usr/local/cuda-13.4/lib64"
     env["LD_LIBRARY_PATH"] = ld + (":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
     cmd = [str(BIN), str(case_path), "--output", str(sol_dir), "--no-vis", "--metrics", "metrics.json"]
     proc = subprocess.run(cmd, env=env, capture_output=True, text=True)
-    # Note: max_iterations=1 stops after 1 Newton step (rc may be 2 if not yet converged to 1e-14, which is expected!)
-    # Check if fields are written on non-converged or use a 1-step transient / converged check.
+    if proc.returncode != expected_rc:
+        raise RuntimeError(f"Unexpected rc={proc.returncode} (expected {expected_rc}) in {run_dir}\n{proc.stdout}\n{proc.stderr}")
     t_gf = sol_dir / "T.rank000000.gf"
     p_gf = sol_dir / "p.rank000000.gf"
-    if not t_gf.exists():
+    m_path = sol_dir / "metrics.json"
+    if not t_gf.exists() or not p_gf.exists() or not m_path.exists():
         raise RuntimeError(f"Missing output in {run_dir}: rc={proc.returncode}\n{proc.stdout}\n{proc.stderr}")
-    return load_gf(t_gf), load_gf(p_gf)
+    meta = json.loads(m_path.read_text())
+    assert meta.get("exit_code") == expected_rc, f"metrics exit_code={meta.get('exit_code')} != {expected_rc} in {run_dir}"
+    return load_gf(t_gf), load_gf(p_gf), meta
 
 
 def load_mesh_q1(mesh_path: pathlib.Path) -> tuple[np.ndarray, np.ndarray, list[int]]:
@@ -273,7 +278,7 @@ def main() -> None:
             c["solve"]["groups"][0]["newton"]["relative_tolerance"] = 0.9999
             c["solve"]["groups"][0]["newton"]["max_iterations"] = 1
             rdir = OUT_DIR / f"{dev}_{key}"
-            T1, p1 = run_step(c, rdir)
+            T1, p1, _ = run_step(c, rdir, expected_rc=0)
             if coords is None:
                 coords, elems, ess = load_mesh_q1(rdir / "solution/T.rank000000.mesh")
                 nv = coords.shape[0]
@@ -311,7 +316,7 @@ def main() -> None:
         c_ps = make_case(table, "current", "accepted", dev, p_frozen_val=2.5e5)
         c_ps["solve"]["groups"][0]["newton"]["relative_tolerance"] = 0.9999
         c_ps["solve"]["groups"][0]["newton"]["max_iterations"] = 1
-        T1_ps, p1_ps = run_step(c_ps, OUT_DIR / f"{dev}_frozen_p_shift")
+        T1_ps, p1_ps, _ = run_step(c_ps, OUT_DIR / f"{dev}_frozen_p_shift", expected_rc=0)
         R_ps, JTT_ps, JTp_ps = assemble_independent_q1(coords, elems, ess, T0_vec, p0_vec, T0_vec, np.full(nv, 2.5e5), True, False)
         err_ps = float(np.linalg.norm(JTT_ps @ (T1_ps - T0_vec) + JTp_ps @ (p1_ps - p0_vec) + R_ps) / np.linalg.norm(R_ps))
         res_change_p = float(np.linalg.norm(R_ps - R_base_p) / np.linalg.norm(R_base_p))
@@ -319,7 +324,7 @@ def main() -> None:
         c_ts = make_case(table, "accepted", "accepted", dev, t_frozen_val=450.0, p_frozen_val=1.5e5)
         c_ts["solve"]["groups"][0]["newton"]["relative_tolerance"] = 0.9999
         c_ts["solve"]["groups"][0]["newton"]["max_iterations"] = 1
-        T1_ts, p1_ts = run_step(c_ts, OUT_DIR / f"{dev}_frozen_T_shift")
+        T1_ts, p1_ts, _ = run_step(c_ts, OUT_DIR / f"{dev}_frozen_T_shift", expected_rc=0)
         R_ts, JTT_ts, JTp_ts = assemble_independent_q1(coords, elems, ess, T0_vec, p0_vec, np.full(nv, 450.0), np.full(nv, 1.5e5), False, False)
         err_ts = float(np.linalg.norm(JTT_ts @ (T1_ts - T0_vec) + JTp_ts @ (p1_ts - p0_vec) + R_ts) / np.linalg.norm(R_ts))
         res_change_t = float(np.linalg.norm(R_ts - R_base_t) / np.linalg.norm(R_base_t))
@@ -453,13 +458,15 @@ def main() -> None:
         p_acc = np.full(nv, P_INIT)
         T_init_raw = np.full(nv, T_INIT)
         # Part A: Direct 1-step tangent & residual separation (g_p updates p -> p*, g_T takes 1 Newton step)
-        T_st_snap, p_st_snap = run_step(
+        T_st_snap, p_st_snap, _ = run_step(
             make_part_case("snapshot", 1, 0.5, with_cycle=False, newton_max_it=1, newton_rtol=0.9999),
             OUT_DIR / f"{dev}_sep_staggered_snapshot",
+            expected_rc=0,
         )
-        T_st_acc, p_st_acc = run_step(
+        T_st_acc, p_st_acc, _ = run_step(
             make_part_case("accepted", 1, 0.5, with_cycle=False, newton_max_it=1, newton_rtol=0.9999),
             OUT_DIR / f"{dev}_sep_staggered_accepted",
+            expected_rc=0,
         )
         R_sn, J_sn, _ = assemble_independent_q1(coords, elems, ess, T0_vec, p_st_snap, T0_vec, p_st_snap, True, False)
         R_sn_w, J_sn_w, _ = assemble_independent_q1(coords, elems, ess, T0_vec, p_acc, T0_vec, p_acc, True, False)
@@ -471,22 +478,30 @@ def main() -> None:
         err_st_acc = float(np.linalg.norm(J_ac @ (T_st_acc - T0_vec) + R_ac) / np.linalg.norm(R_ac))
         err_st_acc_wrong = float(np.linalg.norm(J_ac_w @ (T_st_acc - T0_vec) + R_ac_w) / np.linalg.norm(R_ac_w))
 
-        # Part B: Multi-sweep Picard convergence (Snapshot advances p^(1) -> p* across sweeps, while Accepted stays 1.5e5)
-        T_pc, p_pc = run_step(
+        # Part B: Multi-sweep Picard convergence on the same two-way coupled model (cpl_coeff=-500.0)
+        # First capture the exact sweep-1 snapshot state of the same two-way model (diagnostic outer tol=1e10).
+        _, p_pc_sw1, sw1_meta = run_step(
+            make_part_case("snapshot", 1, 1e10, with_cycle=True, newton_max_it=12, newton_rtol=1e-12, relax=1.0, cpl_coeff=-500.0),
+            OUT_DIR / f"{dev}_sep_picard_snapshot_sw1",
+            expected_rc=0,
+        )
+        assert sw1_meta.get("picard_iterations") == 1, f"Expected 1 sweep, got {sw1_meta.get('picard_iterations')}"
+        T_pc, p_pc, pc_meta = run_step(
             make_part_case("snapshot", 20, 1e-9, with_cycle=True, newton_max_it=12, newton_rtol=1e-12, relax=1.0, cpl_coeff=-500.0),
             OUT_DIR / f"{dev}_sep_picard_snapshot_conv",
+            expected_rc=0,
         )
-        pc_meta = json.loads((OUT_DIR / f"{dev}_sep_picard_snapshot_conv/solution/metrics.json").read_text())
-        T_rb, p_rb = run_step(
+        assert pc_meta.get("picard_iterations") == 5, f"Expected 5 sweeps, got {pc_meta.get('picard_iterations')}"
+        T_rb, p_rb, rb_meta = run_step(
             make_part_case("snapshot", 1, 1e-15, with_cycle=True, newton_max_it=12, newton_rtol=1e-12, relax=1.0, cpl_coeff=-500.0),
             OUT_DIR / f"{dev}_sep_picard_rollback",
+            expected_rc=2,
         )
-        rb_meta = json.loads((OUT_DIR / f"{dev}_sep_picard_rollback/solution/metrics.json").read_text())
 
         R0_pc, _, _ = assemble_independent_q1(coords, elems, ess, T0_vec, p_pc, T0_vec, p_pc, True, False)
         R_fin_pc, _, _ = assemble_independent_q1(coords, elems, ess, T_pc, p_pc, T_pc, p_pc, True, False)
         R_fin_pc_acc, _, _ = assemble_independent_q1(coords, elems, ess, T_pc, p_acc, T_pc, p_acc, True, False)
-        R_fin_pc_st1, _, _ = assemble_independent_q1(coords, elems, ess, T_pc, p_st_snap, T_pc, p_st_snap, True, False)
+        R_fin_pc_sw1, _, _ = assemble_independent_q1(coords, elems, ess, T_pc, p_pc_sw1, T_pc, p_pc_sw1, True, False)
 
         dev_out["snapshot_vs_accepted_separation"] = {
             "staggered_1step_snapshot": {
@@ -502,10 +517,11 @@ def main() -> None:
             "picard_multisweep_snapshot": {
                 "exit_code": pc_meta.get("exit_code"),
                 "picard_iterations": pc_meta.get("picard_iterations"),
-                "p_rel_diff_from_staggered1": float(np.linalg.norm(p_pc - p_st_snap) / np.linalg.norm(p_st_snap)),
-                "p_rel_diff_from_accepted": float(np.linalg.norm(p_pc - p_acc) / np.linalg.norm(p_acc)),
+                "p_sw1_rel_diff_from_accepted": float(np.linalg.norm(p_pc_sw1 - p_acc) / np.linalg.norm(p_acc)),
+                "p_final_rel_diff_from_sw1": float(np.linalg.norm(p_pc - p_pc_sw1) / np.linalg.norm(p_pc_sw1)),
+                "p_final_rel_diff_from_accepted": float(np.linalg.norm(p_pc - p_acc) / np.linalg.norm(p_acc)),
                 "nonlinear_rel_res_at_p_final_snapshot": float(np.linalg.norm(R_fin_pc) / np.linalg.norm(R0_pc)),
-                "nonlinear_rel_res_if_stale_p1": float(np.linalg.norm(R_fin_pc_st1) / np.linalg.norm(R0_pc)),
+                "nonlinear_rel_res_if_stale_sw1": float(np.linalg.norm(R_fin_pc_sw1) / np.linalg.norm(R0_pc)),
                 "nonlinear_rel_res_if_accepted": float(np.linalg.norm(R_fin_pc_acc) / np.linalg.norm(R0_pc)),
             },
             "rollback_on_unconverged_picard": {

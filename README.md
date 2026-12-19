@@ -80,7 +80,7 @@ To switch to GPU execution, set `runtime.device: cuda` in YAML or pass `--device
 
 ## Reproducing the Paper Benchmarks
 
-See [`paper-benchmarks/README.md`](paper-benchmarks/README.md) for the complete mapping from Sections 4--6 and Tables 2--6 of the *Computer Physics Communications* manuscript to the matched native MFEM 4.9 C++ baseline, independent SciPy finite-volume reference solver, YAML inputs, and benchmark CSV datasets.
+See [`paper-benchmarks/README.md`](paper-benchmarks/README.md) for the complete mapping from Sections 4--6 and Tables 2--7 of the *Computer Physics Communications* manuscript to the matched native MFEM 4.9 C++ baseline, independent SciPy finite-volume reference solver, YAML inputs, and benchmark CSV datasets.
 
 ---
 

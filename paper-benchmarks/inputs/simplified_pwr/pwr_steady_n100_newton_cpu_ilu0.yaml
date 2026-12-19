@@ -429,8 +429,8 @@ systems:
     type: gmres
     preconditioner: local_ilu
     local_ilu:
-      fill_level: 1
-      reordering: rcm
+      fill_level: 0
+      reordering: none
     relative_tolerance: 1.0e-12
     absolute_tolerance: 1.0e-14
     max_iterations: 1000
@@ -483,8 +483,8 @@ systems:
     type: gmres
     preconditioner: local_ilu
     local_ilu:
-      fill_level: 1
-      reordering: rcm
+      fill_level: 0
+      reordering: none
     relative_tolerance: 1.0e-12
     absolute_tolerance: 1.0e-14
     max_iterations: 1000
@@ -603,8 +603,8 @@ systems:
     type: gmres
     preconditioner: local_ilu
     local_ilu:
-      fill_level: 1
-      reordering: rcm
+      fill_level: 0
+      reordering: none
     relative_tolerance: 1.0e-12
     absolute_tolerance: 1.0e-14
     max_iterations: 1000
@@ -735,8 +735,8 @@ systems:
     type: gmres
     preconditioner: local_ilu
     local_ilu:
-      fill_level: 1
-      reordering: rcm
+      fill_level: 0
+      reordering: none
     relative_tolerance: 1.0e-12
     absolute_tolerance: 1.0e-14
     max_iterations: 1000
@@ -899,8 +899,8 @@ systems:
     type: gmres
     preconditioner: local_ilu
     local_ilu:
-      fill_level: 1
-      reordering: rcm
+      fill_level: 0
+      reordering: none
     relative_tolerance: 1.0e-12
     absolute_tolerance: 1.0e-14
     max_iterations: 1000
